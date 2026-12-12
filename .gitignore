@@ -1,0 +1,17 @@
+# Maven
+target/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+nbdist/
+build/
+dist/
+
+# File cấu hình cá nhân (chứa mật khẩu DB)
+db.properties
+
+# Hệ điều hành / khác
+.DS_Store
+Thumbs.db
+*.log
