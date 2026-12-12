@@ -1,0 +1,6 @@
+# Copy file này thành db.properties (file cá nhân, KHÔNG commit) rồi sửa cho đúng máy bạn
+db.host=localhost
+db.port=3306
+db.name=QLPhongTro
+db.user=root
+db.password=
