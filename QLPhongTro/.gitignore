@@ -1,0 +1,10 @@
+target/
+nbproject/private/
+nbbuild/
+nbdist/
+build/
+dist/
+db.properties
+.DS_Store
+Thumbs.db
+*.log
