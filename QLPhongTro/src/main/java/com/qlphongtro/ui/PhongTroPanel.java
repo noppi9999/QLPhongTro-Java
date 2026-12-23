@@ -1,27 +1,24 @@
 package com.qlphongtro.ui;
 
+import com.qlphongtro.dao.PhongTroDAO;
+import com.qlphongtro.model.PhongTro;
 import com.qlphongtro.util.ThongBao;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Trang quản lý phòng trọ (bảng PhongTro).
- * GIAO DIỆN ĐÃ DỰNG SẴN. TV2 chỉ cần viết phần xử lý trong các hàm có chữ TODO
- * (và tạo Model + DAO của bảng này). Bố cục chuẩn: trên = tìm kiếm, giữa = bảng, dưới = ô nhập + nút.
- * @author TV2
- */
+
 public class PhongTroPanel extends JPanel {
     // ---- Tìm kiếm / lọc
     private final JTextField txtTimKiem = new JTextField(20);
@@ -57,7 +54,7 @@ public class PhongTroPanel extends JPanel {
         loadDuLieu();
     }
 
-    // ============================================================ GIAO DIỆN (đã xong)
+    // ============================================================ GIAO DIỆN
     private void buildUI() {
         setLayout(new BorderLayout(8, 8));
         setBorder(new EmptyBorder(10, 10, 10, 10));
@@ -103,6 +100,7 @@ public class PhongTroPanel extends JPanel {
         });
         btnXemChiTiet.addActionListener(e -> openChiTietPhongDialog());
         btnLoc.addActionListener(e -> filterPhongTro());
+        ////
         tblPhongTro.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && tblPhongTro.getSelectedRow() >= 0) {
                 fillForm(tblPhongTro.getSelectedRow());
@@ -110,56 +108,176 @@ public class PhongTroPanel extends JPanel {
         });
     }
 
-    // ============================================================ XỬ LÝ (TODO: bạn viết)
-    /** Đổ dữ liệu từ DAO lên bảng modelPhongTro. */
+    // ============================================================ XỬ LÝ
+    private final PhongTroDAO dao = new PhongTroDAO();
+
+    /** Đổ dữ liệu từ DAO lên bảng. */
     private void loadDuLieu() {
-        // TODO: modelPhongTro.setRowCount(0); gọi DAO.getAll(); addRow từng bản ghi
+        hienThi("", "Tất cả", null, null);
     }
 
-    /** Đổ dòng đang chọn lên các ô nhập. */
+    /** Lấy dữ liệu, lọc theo điều kiện rồi đưa lên bảng. */
+    private void hienThi(String tuKhoa, String trangThai, BigDecimal giaTu, BigDecimal giaDen) {
+        try {
+            List<PhongTro> list = dao.getAll();
+            tblPhongTro.clearSelection();
+            modelPhongTro.setRowCount(0);
+            for (PhongTro p : list) {
+                String chuoi = (p.getMaPhong() + " " + p.getTenPhong()).toLowerCase();
+                if (!chuoi.contains(tuKhoa.toLowerCase())) continue;
+                if (!trangThai.equals("Tất cả") && !trangThai.equals(p.getTrangThai())) continue;
+                if (giaTu != null && p.getGiaPhong().compareTo(giaTu) < 0) continue;
+                if (giaDen != null && p.getGiaPhong().compareTo(giaDen) > 0) continue;
+                modelPhongTro.addRow(new Object[]{p.getMaPhong(), p.getTenPhong(), p.getDienTich(),
+                    p.getGiaPhong(), p.getToiDa(), p.getHienTai(), p.getTrangThai()});
+            }
+        } catch (SQLException e) {
+            ThongBao.showError(this, "Lỗi tải dữ liệu: " + e.getMessage());
+        }
+    }
+
+    /** Lấy giá trị một ô trong bảng dưới dạng chuỗi. */
+    private String o(int row, int col) {
+        return String.valueOf(modelPhongTro.getValueAt(row, col));
+    }
+
     private void fillForm(int row) {
-        // TODO: đọc modelPhongTro.getValueAt(row, cột) rồi setText / setSelectedItem cho từng ô
+        txtMaPhong.setText(o(row, 0));
+        txtMaPhong.setEditable(false); // không cho sửa khóa chính
+        txtTenPhong.setText(o(row, 1));
+        txtDienTich.setText(o(row, 2));
+        txtGiaPhong.setText(o(row, 3));
+        txtToiDa.setText(o(row, 4));
+        cboTrangThai.setSelectedItem(o(row, 6));
     }
 
-    /** Xóa trắng các ô nhập (nút Làm mới). */
     private void clearForm() {
-        // TODO: setText("") cho các ô, đưa combobox về mục đầu, tbl.clearSelection()
+        txtMaPhong.setText("");
+        txtMaPhong.setEditable(true);
+        txtTenPhong.setText("");
+        txtDienTich.setText("");
+        txtGiaPhong.setText("");
+        txtToiDa.setText("");
+        cboTrangThai.setSelectedIndex(0);
+        tblPhongTro.clearSelection();
     }
 
-    /** Kiểm tra các ô nhập, báo lỗi bằng ThongBao.showError và trả về false nếu sai. */
     private boolean validateInput() {
-        // TODO: kiểm tra rỗng / đúng định dạng (dùng Validator)
+        if (txtMaPhong.getText().trim().isEmpty() || txtTenPhong.getText().trim().isEmpty()) {
+            ThongBao.showError(this, "Chưa nhập mã phòng hoặc tên phòng");
+            return false;
+        }
+        try {
+            double dienTich = Double.parseDouble(txtDienTich.getText().trim());
+            BigDecimal gia = new BigDecimal(txtGiaPhong.getText().trim());
+            int toiDa = Integer.parseInt(txtToiDa.getText().trim());
+            if (dienTich <= 0 || gia.signum() < 0 || toiDa <= 0) {
+                ThongBao.showError(this, "Diện tích, số người phải > 0 và giá không được âm");
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            ThongBao.showError(this, "Diện tích, giá, số người phải là số");
+            return false;
+        }
         return true;
     }
 
+    private PhongTro docForm() {
+        PhongTro p = new PhongTro();
+        p.setMaPhong(txtMaPhong.getText().trim());
+        p.setTenPhong(txtTenPhong.getText().trim());
+        p.setDienTich(Double.parseDouble(txtDienTich.getText().trim()));
+        p.setGiaPhong(new BigDecimal(txtGiaPhong.getText().trim()));
+        p.setToiDa(Integer.parseInt(txtToiDa.getText().trim()));
+        p.setTrangThai((String) cboTrangThai.getSelectedItem());
+        return p;
+    }
+
     private void addPhongTro() {
-        // TODO (Thêm): validateInput() -> tạo đối tượng -> DAO.insert -> thông báo -> loadDuLieu() -> clearForm()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Thêm");
+        if (!txtMaPhong.isEditable()) {
+            ThongBao.showError(this, "Bấm Làm mới trước khi thêm phòng");
+            return;
+        }
+        if (!validateInput()) return;
+        try {
+            dao.insert(docForm()); // phòng mới có hiện tại = 0
+            ThongBao.showInfo(this, "Thêm thành công");
+            loadDuLieu();
+            clearForm();
+        } catch (SQLException e) {
+            ThongBao.showError(this, "Không thêm được (có thể trùng mã): " + e.getMessage());
+        }
     }
 
     private void editPhongTro() {
-        // TODO (Sửa): chọn dòng -> validateInput() -> DAO.update -> loadDuLieu() -> clearForm()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Sửa");
+        int row = tblPhongTro.getSelectedRow();
+        if (row < 0) {
+            ThongBao.showError(this, "Chọn phòng cần sửa");
+            return;
+        }
+        if (!validateInput()) return;
+        PhongTro p = docForm();
+        p.setHienTai(Integer.parseInt(o(row, 5))); // giữ số người hiện tại
+        if (p.getToiDa() < p.getHienTai()) {
+            ThongBao.showError(this, "Số người tối đa nhỏ hơn số người đang ở");
+            return;
+        }
+        try {
+            dao.update(p);
+            ThongBao.showInfo(this, "Sửa thành công");
+            loadDuLieu();
+            clearForm();
+        } catch (SQLException e) {
+            ThongBao.showError(this, "Không sửa được: " + e.getMessage());
+        }
     }
 
     private void deletePhongTro() {
-        // TODO (Xóa): chọn dòng -> ThongBao.confirm -> DAO.delete (bắt lỗi khóa ngoại) -> loadDuLieu()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Xóa");
+        int row = tblPhongTro.getSelectedRow();
+        if (row < 0) {
+            ThongBao.showError(this, "Chọn phòng cần xóa");
+            return;
+        }
+        String ma = o(row, 0);
+        if (!ThongBao.confirm(this, "Xóa phòng " + ma + "?")) return;
+        try {
+            dao.delete(ma);
+            loadDuLieu();
+            clearForm();
+        } catch (SQLException e) {
+            ThongBao.showError(this, "Không xóa được (phòng có thể đang có hợp đồng): " + e.getMessage());
+        }
     }
 
     private void searchPhongTro() {
-        // TODO (Tìm kiếm): đọc txtTimKiem -> DAO.search -> hiển thị lên bảng
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Tìm kiếm");
+        clearForm();
+        hienThi(txtTimKiem.getText().trim(), "Tất cả", null, null);
     }
 
     private void filterPhongTro() {
-        // TODO: đọc cboLocTrangThai + txtGiaTu/txtGiaDen -> lọc theo DAO (gắn vào nút btnLoc)
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng này");
+        try {
+            String tu = txtGiaTu.getText().trim();
+            String den = txtGiaDen.getText().trim();
+            BigDecimal giaTu = tu.isEmpty() ? null : new BigDecimal(tu);
+            BigDecimal giaDen = den.isEmpty() ? null : new BigDecimal(den);
+            clearForm();
+            hienThi(txtTimKiem.getText().trim(), (String) cboLocTrangThai.getSelectedItem(), giaTu, giaDen);
+        } catch (NumberFormatException e) {
+            ThongBao.showError(this, "Giá lọc phải là số");
+        }
     }
 
     private void openChiTietPhongDialog() {
-        // TODO: mở dialog ChiTietPhongDialog: người đang thuê, hợp đồng, thiết bị, sự cố của phòng đang chọn
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng này");
+        // Bản đơn giản: chỉ hiện thông tin phòng
+        int row = tblPhongTro.getSelectedRow();
+        if (row < 0) {
+            ThongBao.showError(this, "Chọn một phòng để xem");
+            return;
+        }
+        ThongBao.showInfo(this, "Phòng: " + o(row, 0) + " - " + o(row, 1)
+                + "\nDiện tích: " + o(row, 2) + " m²"
+                + "\nGiá: " + o(row, 3) + " đ/tháng"
+                + "\nSố người: " + o(row, 5) + "/" + o(row, 4)
+                + "\nTrạng thái: " + o(row, 6));
     }
-
 }
