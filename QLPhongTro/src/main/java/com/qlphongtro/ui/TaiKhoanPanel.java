@@ -1,27 +1,27 @@
 package com.qlphongtro.ui;
 
+import com.qlphongtro.dao.TaiKhoanDAO;
+import com.qlphongtro.model.TaiKhoan;
+import com.qlphongtro.util.MatKhauUtil;
 import com.qlphongtro.util.ThongBao;
+import com.qlphongtro.util.Validator;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Trang quản lý tài khoản, chỉ Admin vào được (bảng TaiKhoan).
- * GIAO DIỆN ĐÃ DỰNG SẴN. TV1 chỉ cần viết phần xử lý trong các hàm có chữ TODO
- * (và tạo Model + DAO của bảng này). Bố cục chuẩn: trên = tìm kiếm, giữa = bảng, dưới = ô nhập + nút.
- * @author TV1
- */
 public class TaiKhoanPanel extends JPanel {
     // ---- Tìm kiếm / lọc
     private final JTextField txtTimKiem = new JTextField(20);
@@ -49,12 +49,12 @@ public class TaiKhoanPanel extends JPanel {
     private final JButton btnDatLaiMatKhau = new JButton("Đặt lại mật khẩu");
     private final JButton btnDoiMatKhau = new JButton("Đổi mật khẩu của tôi");
 
+    private final TaiKhoanDAO taiKhoanDAO = new TaiKhoanDAO();
     public TaiKhoanPanel() {
         buildUI();
         addEvents();
         loadDuLieu();
     }
-
     // ============================================================ GIAO DIỆN (đã xong)
     private void buildUI() {
         setLayout(new BorderLayout(8, 8));
@@ -77,7 +77,6 @@ public class TaiKhoanPanel extends JPanel {
         add(pnlDuoi, BorderLayout.SOUTH);
         txtMaTK.setEditable(false);
     }
-
     private void addEvents() {
         btnThem.addActionListener(e -> addTaiKhoan());
         btnSua.addActionListener(e -> editTaiKhoan());
@@ -97,57 +96,238 @@ public class TaiKhoanPanel extends JPanel {
             }
         });
     }
-
+    
     // ============================================================ XỬ LÝ (TODO: bạn viết)
-    /** Đổ dữ liệu từ DAO lên bảng modelTaiKhoan. */
-    private void loadDuLieu() {
-        // TODO: modelTaiKhoan.setRowCount(0); gọi DAO.getAll(); addRow từng bản ghi
+    private void loadDuLieu(){
+        modelTaiKhoan.setRowCount(0);
+        for (TaiKhoan tk : taiKhoanDAO.getAll()){
+            modelTaiKhoan.addRow(new Object[]{
+                tk.getMaTK(),
+                tk.getTenDangNhap(),
+                tk.getHoTen(),
+                tk.getEmail(),
+                tk.getSoDienThoai(),
+                tk.getVaiTro(),
+                tk.getNgayTao()
+            });
+        }
     }
-
-    /** Đổ dòng đang chọn lên các ô nhập. */
     private void fillForm(int row) {
-        // TODO: đọc modelTaiKhoan.getValueAt(row, cột) rồi setText / setSelectedItem cho từng ô
+        txtMaTK.setText(getCellText(row, 0));
+        txtTenDangNhap.setText(getCellText(row, 1));
+        txtHoTen.setText(getCellText(row, 2));
+        txtEmail.setText(getCellText(row, 3));
+        txtSoDienThoai.setText(getCellText(row, 4));
+        cboVaiTro.setSelectedItem(getCellText(row, 5));
+        pwdMatKhau.setText("");
     }
-
-    /** Xóa trắng các ô nhập (nút Làm mới). */
+    private String getCellText(int row, int col) {
+        Object value = modelTaiKhoan.getValueAt(row, col);
+        if (value==null){
+            return "";
+        }else{
+            return value.toString();
+        }
+    }   
     private void clearForm() {
-        // TODO: setText("") cho các ô, đưa combobox về mục đầu, tbl.clearSelection()
+        txtMaTK.setText("");
+        txtTenDangNhap.setText("");
+        txtHoTen.setText("");
+        txtEmail.setText("");
+        txtSoDienThoai.setText("");
+        cboVaiTro.setSelectedIndex(0);
+        pwdMatKhau.setText("");
+        txtTenDangNhap.requestFocusInWindow();
     }
-
-    /** Kiểm tra các ô nhập, báo lỗi bằng ThongBao.showError và trả về false nếu sai. */
     private boolean validateInput() {
-        // TODO: kiểm tra rỗng / đúng định dạng (dùng Validator)
+        if (Validator.isRong(txtTenDangNhap.getText()) || Validator.isRong(txtHoTen.getText())){
+            JOptionPane.showMessageDialog(this,"Tên đăng nhập và họ tên không được để trống!");
+            return false;
+        }
+        if (!Validator.isSoDienThoai(txtSoDienThoai.getText().trim())){
+            JOptionPane.showMessageDialog(this,"SĐT phải bắt đầu bằng 0 và gồm 10 số!");
+            return false;
+        }
+        String email=txtEmail.getText();
+        if (!Validator.isRong(email) && !email.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$")){
+            JOptionPane.showMessageDialog(this,"Email không đúng định dạng!");
+            return false;
+        }
         return true;
     }
-
-    private void addTaiKhoan() {
+    private void addTaiKhoan(){
         // TODO (Thêm): validateInput() -> tạo đối tượng -> DAO.insert -> thông báo -> loadDuLieu() -> clearForm()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Thêm");
+        if (!validateInput()){
+            return;
+        }
+        String matKhau = new String(pwdMatKhau.getPassword());
+        if (Validator.isRong(matKhau)) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập mật khẩu khi thêm mới!");
+            pwdMatKhau.requestFocusInWindow();
+            return;
+        }
+        TaiKhoan tk=new TaiKhoan();
+        tk.setTenDangNhap(txtTenDangNhap.getText().trim());
+        tk.setHoTen(txtHoTen.getText().trim());
+        tk.setEmail(txtEmail.getText().trim());
+        tk.setSoDienThoai(txtSoDienThoai.getText().trim());
+        tk.setMatKhau(MatKhauUtil.bam(matKhau));
+        tk.setVaiTro(cboVaiTro.getSelectedItem().toString());
+        try{
+            taiKhoanDAO.addTaiKhoan(tk);
+            JOptionPane.showMessageDialog(this,"Thêm tài khoản thành công!");
+            loadDuLieu();
+            clearForm();
+        }catch(SQLException e){
+            JOptionPane.showMessageDialog(this,"Lỗi thêm tài khoản!"+e.getMessage());
+        }
+        
     }
-
-    private void editTaiKhoan() {
+    private void editTaiKhoan(){
         // TODO (Sửa): chọn dòng -> validateInput() -> DAO.update -> loadDuLieu() -> clearForm()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Sửa");
+        if (Validator.isRong(txtMaTK.getText())){
+            JOptionPane.showMessageDialog(this,"Vui lòng chọn một tài khoản trên bảng để sửa!");
+            return;
+        }
+        if (!validateInput()){
+            return;
+        }
+        TaiKhoan tk=new TaiKhoan();
+        tk.setMaTK(Integer.parseInt(txtMaTK.getText().trim()));
+        tk.setTenDangNhap(txtTenDangNhap.getText().trim());
+        tk.setHoTen(txtHoTen.getText().trim());
+        tk.setEmail(txtEmail.getText().trim());
+        tk.setSoDienThoai(txtSoDienThoai.getText().trim());
+        tk.setVaiTro(cboVaiTro.getSelectedItem().toString());
+        try{
+            taiKhoanDAO.updateTaiKhoan(tk);
+            JOptionPane.showMessageDialog(this,"Cập nhật tài khoản thành công!");
+            loadDuLieu();
+            clearForm();
+        }catch(SQLException e){
+            JOptionPane.showMessageDialog(this,"Lỗi cập nhật tài khoản!"+e.getMessage());
+        }    
     }
-
-    private void deleteTaiKhoan() {
+    private void deleteTaiKhoan(){
         // TODO (Xóa): chọn dòng -> ThongBao.confirm -> DAO.delete (bắt lỗi khóa ngoại) -> loadDuLieu()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Xóa");
+        int row = tblTaiKhoan.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn một tài khoản trên bảng để xóa!");
+            return;
+        }
+        int maTK = Integer.parseInt(txtMaTK.getText().trim());
+        if (!ThongBao.confirm(this, "Bạn có chắc muốn xóa tài khoản đang chọn?")) {
+            return;
+        }
+        TaiKhoan tk=new TaiKhoan();
+        tk.setMaTK(maTK);
+        try {
+            taiKhoanDAO.deleteTaiKhoan(tk); 
+            JOptionPane.showMessageDialog(this, "Xóa tài khoản thành công!");
+            loadDuLieu();
+            clearForm();
+        }catch(SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                "Không thể xóa tài khoản này (có thể đang được liên kết dữ liệu khác)!\nChi tiết: " + e.getMessage());
+        }
     }
-
-    private void searchTaiKhoan() {
+    private void searchTaiKhoan(){
         // TODO (Tìm kiếm): đọc txtTimKiem -> DAO.search -> hiển thị lên bảng
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Tìm kiếm");
+        String tukhoa=txtTimKiem.getText().trim();
+        if (Validator.isRong(tukhoa)){
+            loadDuLieu();
+            return;
+        }
+        try{
+            ArrayList<TaiKhoan> ds=taiKhoanDAO.search(tukhoa);
+            modelTaiKhoan.setRowCount(0);
+            for(TaiKhoan tk:ds){
+                modelTaiKhoan.addRow(new Object[]{
+                    tk.getMaTK(),
+                    tk.getTenDangNhap(),
+                    tk.getHoTen(),
+                    tk.getEmail(),
+                    tk.getSoDienThoai(),
+                    tk.getVaiTro(),
+                    tk.getNgayTao()
+                });
+            }
+        }catch(SQLException e) {
+            ThongBao.showError(this, "Lỗi tìm kiếm: " + e.getMessage()); // Hoặc dùng JOptionPane.showMessageDialog
+        }
     }
-
     private void resetMatKhau() {
         // TODO: đặt mật khẩu tài khoản đang chọn về mặc định (băm bằng MatKhauUtil.bam)
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng này");
+        int row = tblTaiKhoan.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn một tài khoản trên bảng để đặt lại mật khẩu!");
+            return;
+        }
+        int maTK = Integer.parseInt(modelTaiKhoan.getValueAt(row, 0).toString());
+        String tenDangNhap = modelTaiKhoan.getValueAt(row, 1).toString();
+        String matKhauMacDinh = "123456"; 
+        if (!ThongBao.confirm(this, "Đặt lại mật khẩu của \"" + tenDangNhap + "\" về \"" + matKhauMacDinh + "\"?")) {
+            return;
+        }
+        try {
+            String matKhauDaBam = MatKhauUtil.bam(matKhauMacDinh);
+            taiKhoanDAO.resetMatKhau(maTK, matKhauDaBam); 
+            JOptionPane.showMessageDialog(this, "Đặt lại mật khẩu thành công! Mật khẩu mới: " + matKhauMacDinh);
+            pwdMatKhau.setText("");
+        }catch(SQLException e) {
+            JOptionPane.showMessageDialog(this, "Lỗi đặt lại mật khẩu: " + e.getMessage());
+        }
     }
-
     private void openDoiMatKhauDialog() {
         // TODO: dialog: mật khẩu cũ, mới, nhập lại; kiểm tra bằng MatKhauUtil.kiemTra
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng này");
+        int row = tblTaiKhoan.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn một tài khoản trên bảng để đổi mật khẩu!");
+            return;
+        }
+        int maTK = Integer.parseInt(modelTaiKhoan.getValueAt(row, 0).toString());
+        JPasswordField pwdCu = new JPasswordField();
+        JPasswordField pwdMoi = new JPasswordField();
+        JPasswordField pwdNhapLai = new JPasswordField();
+        JPanel panel = new JPanel(new GridLayout(3, 2, 5, 5));
+        panel.add(new JLabel("Mật khẩu cũ:"));
+        panel.add(pwdCu);
+        panel.add(new JLabel("Mật khẩu mới:"));
+        panel.add(pwdMoi);
+        panel.add(new JLabel("Nhập lại mật khẩu mới:"));
+        panel.add(pwdNhapLai);
+        int result = JOptionPane.showConfirmDialog(
+            this,
+            panel,
+            "Đổi mật khẩu",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE
+        );
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+        String matKhauCu = new String(pwdCu.getPassword());
+        String matKhauMoi = new String(pwdMoi.getPassword());
+        String nhapLai = new String(pwdNhapLai.getPassword());
+        if (Validator.isRong(matKhauCu) || Validator.isRong(matKhauMoi) || Validator.isRong(nhapLai)) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ cả 3 ô mật khẩu!");
+            return;
+        }
+        if (!matKhauMoi.equals(nhapLai)) {
+            JOptionPane.showMessageDialog(this, "Mật khẩu mới và mật khẩu nhập lại không khớp!");
+            return;
+        }
+        try {
+            String matKhauHashHienTai = taiKhoanDAO.getMatKhauById(maTK); // Lấy chuỗi mật khẩu đã băm trong DB
+            if (matKhauHashHienTai == null || !MatKhauUtil.kiemTra(matKhauCu, matKhauHashHienTai)) {
+                JOptionPane.showMessageDialog(this, "Mật khẩu cũ không chính xác!");
+                return;
+            }
+            String matKhauMoiDaBam = MatKhauUtil.bam(matKhauMoi);
+            taiKhoanDAO.resetMatKhau(maTK, matKhauMoiDaBam); // Dùng lại hàm update cột MatKhau ở trên
+            JOptionPane.showMessageDialog(this, "Đổi mật khẩu thành công!");
+        }catch(SQLException e) {
+            JOptionPane.showMessageDialog(this, "Lỗi đổi mật khẩu: " + e.getMessage());
+        }
     }
-
 }
