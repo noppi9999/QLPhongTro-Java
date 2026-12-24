@@ -1,11 +1,13 @@
 package com.qlphongtro.ui;
 
+import com.qlphongtro.util.MaUtil;
 import com.qlphongtro.util.ThongBao;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -15,14 +17,16 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
+import com.qlphongtro.dao.CauHinhDAO;
+import com.qlphongtro.dao.DichVuDAO;
+import com.qlphongtro.model.DichVu;
+import com.qlphongtro.util.PhienDangNhap;
+import java.util.List;
 
-/**
- * Trang quản lý dịch vụ và cấu hình giá (bảng DichVu, CauHinh).
- * GIAO DIỆN ĐÃ DỰNG SẴN. TV4 chỉ cần viết phần xử lý trong các hàm có chữ TODO.
- * @author TV4
- */
 public class DichVuPanel extends JPanel {
     private final JTabbedPane tabDichVu = new JTabbedPane();
+    private final DichVuDAO dichVuDAO = new DichVuDAO();
+    private final CauHinhDAO cauHinhDAO = new CauHinhDAO();
 
     // ---- Tab 1: dịch vụ
     private final JTextField txtTimKiem = new JTextField(20);
@@ -111,51 +115,185 @@ public class DichVuPanel extends JPanel {
         });
     }
 
-    // ============================================================ XỬ LÝ (TODO: bạn viết)
+    private void doDuLieu(List<DichVu> ds){
+        modelDichVu.setRowCount(0);
+        for(DichVu dv:ds){
+            modelDichVu.addRow(new Object[]{
+                dv.getMaDV(),dv.getTenDV(),dv.getDonGia(), dv.getDonVi()
+            });
+        }
+    }
     private void loadDuLieu() {
-        // TODO: modelDichVu.setRowCount(0); DAO.getAll(); addRow
+       try{
+           doDuLieu(dichVuDAO.getAll());
+        }catch (RuntimeException e){
+            ThongBao.showError(this, e.getMessage());
+        }
     }
-
-    /** Đọc bảng CauHinh rồi đổ vào 3 ô ở tab cấu hình. */
-    private void loadCauHinh() {
-        // TODO: DonGiaDien, DonGiaNuoc, SoNgayCanhBao
+    
+    public void loadCauHinh(){
+        try {
+            txtDonGiaDien.setText(String.valueOf(cauHinhDAO.getGiaTri("DonGiaDien")));
+            txtDonGiaNuoc.setText(String.valueOf(cauHinhDAO.getGiaTri("DonGiaNuoc")));
+            txtSoNgayCanhBao.setText(String.valueOf(cauHinhDAO.getGiaTri("SoNgayCanhBao")));
+        } catch (RuntimeException e) { 
+            ThongBao.showError(this, e.getMessage());
+        }
     }
-
+    
     private void fillForm(int row) {
-        // TODO
+        txtMaDV.setText(String.valueOf(modelDichVu.getValueAt(row, 0)));
+        txtTenDV.setText(String.valueOf(modelDichVu.getValueAt(row, 1)));
+        txtDonGia.setText(String.valueOf(modelDichVu.getValueAt(row, 2)));
+        txtDonVi.setText(String.valueOf(modelDichVu.getValueAt(row, 3)));
     }
 
     private void clearForm() {
-        // TODO
+        txtMaDV.setText("");
+        txtTenDV.setText("");
+        txtDonGia.setText("");
+        txtDonVi.setText("");
+        tblDichVu.clearSelection();
     }
 
     private boolean validateInput() {
-        // TODO: tên không rỗng, đơn giá là số nguyên dương
+        String ten = txtTenDV.getText().trim();
+        if(ten.isEmpty()){
+            ThongBao.showError(this, "Vui lòng nhập tên dịch vụ!");
+            txtTenDV.requestFocus();
+            return false;
+        }
+        
+        try {
+            long gia = Long.parseLong(txtDonGia.getText().trim());
+            if(gia <= 0){
+                ThongBao.showError(this, "Đơn giá phải là số nguyên dương!");
+                txtDonGia.requestFocus();
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            ThongBao.showError(this, "Đơn giá phải là số hợp lệ!");
+            txtDonGia.requestFocus();
+            return false;
+        }
+        
+        String donvi = txtDonVi.getText().trim();
+        if(donvi.isEmpty()){
+            ThongBao.showError(this, "Vui lòng nhập đơn vị!");
+            txtDonVi.requestFocus();
+            return false;
+        }
         return true;
     }
 
     private void addDichVu() {
-        // TODO: mã tự sinh bằng MaUtil.generateMa("DV", dao.getMaCuoi(), 2)
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Thêm");
+        if(!validateInput()) return;
+        
+        try {
+            String maMoi = MaUtil.generateMa("DV", dichVuDAO.getMaCuoi(), 2);
+            DichVu dv = new DichVu(
+                maMoi,
+                txtTenDV.getText().trim(),
+                Long.parseLong(txtDonGia.getText().trim()),
+                txtDonVi.getText().trim()
+            );
+            if(dichVuDAO.insert(dv)){
+                ThongBao.showInfo(this, "Thêm dịch vụ thành công!");
+                loadDuLieu();
+                clearForm();
+            }
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
     private void editDichVu() {
-        // TODO
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Sửa");
+        String ma = txtMaDV.getText().trim();
+       
+        if(ma.isEmpty()){
+          ThongBao.showError(this, "Vui lòng chọn dịch vụ cần sửa trên bảng!");
+          return;
+        }
+        
+        if (!validateInput()) return;
+        
+        try {
+            DichVu dv = new DichVu(
+                ma,
+                txtTenDV.getText().trim(),
+                Long.parseLong(txtDonGia.getText().trim()),
+                txtDonVi.getText().trim()
+            );
+            if(dichVuDAO.update(dv)){
+                ThongBao.showInfo(this, "Cập nhât dịch vụ thành công!");
+                loadDuLieu();
+                clearForm();
+            }
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
     private void deleteDichVu() {
-        // TODO: không cho xóa dịch vụ đã dùng trong hóa đơn
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Xóa");
+        String ma = txtMaDV.getText().trim();
+       
+        if(ma.isEmpty()){
+          ThongBao.showError(this, "Vui lòng chọn dịch vụ cần xóa trên bảng!");
+          return;
+        }
+        if (!ThongBao.confirm(this, "Bạn có chắc muốn xóa dịch vụ này không?")) return;
+        try {
+            if(dichVuDAO.delete(ma)){
+                ThongBao.showInfo(this, "Xóa dịch vụ thành công!");
+                loadDuLieu();
+                clearForm();
+            }
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
     private void searchDichVu() {
-        // TODO: tìm theo mã, tên, đơn giá
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Tìm kiếm");
+        String tuKhoa = txtTimKiem.getText().trim();
+        try {
+            if(tuKhoa.isEmpty()){
+                loadDuLieu();
+            }else{
+                doDuLieu(dichVuDAO.search(tuKhoa));
+            }
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
     private void saveCauHinh() {
-        // TODO: chỉ Admin (PhienDangNhap.isAdmin()); kiểm tra là số rồi UPDATE bảng CauHinh
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Lưu cấu hình");
+        if(!PhienDangNhap.isAdmin()){
+            ThongBao.showError(this, "Chỉ Admin mới có quyền thay đổi cấu hình giá!");
+            return;
+        }
+        try {
+            long giaDien = Long.parseLong(txtDonGiaDien.getText().trim());
+            long giaNuoc = Long.parseLong(txtDonGiaNuoc.getText().trim());
+            long soNgay = Long.parseLong(txtSoNgayCanhBao.getText().trim());
+            if(giaDien <=0 || giaNuoc <=0 || soNgay <=0){
+                ThongBao.showError(this,"Các giá trị cấu hình phải là số nguyên dương!");
+                return; 
+            }
+            try {
+                cauHinhDAO.update("DonGiaDien", giaDien);
+                cauHinhDAO.update("DonGiaNuoc", giaNuoc);
+                cauHinhDAO.update("SoNgayCanhBao", soNgay);
+                ThongBao.showInfo(this, "Lưu cấu hình thành công!");
+                loadCauHinh();
+            } catch (RuntimeException e) {
+                ThongBao.showError(this, e.getMessage());
+            }
+            
+        } catch (NumberFormatException e) {
+            ThongBao.showError(this,"Vui lòng chỉ nhập số nguyên hợp lệ!");
+            return;
+        }
+        
+        
     }
 }
