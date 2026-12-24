@@ -16,6 +16,11 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
+import com.qlphongtro.dao.NguoiThueDAO;
+import com.qlphongtro.model.NguoiThue;
+import com.qlphongtro.util.MaUtil;
+import com.qlphongtro.util.Validator;
+
 /**
  * Trang quản lý người thuê (bảng NguoiThue).
  * GIAO DIỆN ĐÃ DỰNG SẴN. TV3 chỉ cần viết phần xử lý trong các hàm có chữ TODO
@@ -23,6 +28,7 @@ import javax.swing.table.DefaultTableModel;
  * @author TV3
  */
 public class NguoiThuePanel extends JPanel {
+    private final NguoiThueDAO nguoiThueDAO = new NguoiThueDAO();
     // ---- Tìm kiếm / lọc
     private final JTextField txtTimKiem = new JTextField(20);
     private final JButton btnTimKiem = new JButton("Tìm kiếm");
@@ -97,48 +103,151 @@ public class NguoiThuePanel extends JPanel {
     // ============================================================ XỬ LÝ (TODO: bạn viết)
     /** Đổ dữ liệu từ DAO lên bảng modelNguoiThue. */
     private void loadDuLieu() {
-        // TODO: modelNguoiThue.setRowCount(0); gọi DAO.getAll(); addRow từng bản ghi
+        try {
+            modelNguoiThue.setRowCount(0);
+            for (NguoiThue n : nguoiThueDAO.getAll()) {
+                modelNguoiThue.addRow(new Object[]{n.getMaNguoi(), n.getHoTen(), n.getSdt(),
+                    n.getCccd(), n.getDiaChi(), ""});
+            }
+        } catch (RuntimeException ex) {
+            ThongBao.showError(this, ex.getMessage());
+        }
     }
 
     /** Đổ dòng đang chọn lên các ô nhập. */
     private void fillForm(int row) {
-        // TODO: đọc modelNguoiThue.getValueAt(row, cột) rồi setText / setSelectedItem cho từng ô
+        int r = tblNguoiThue.convertRowIndexToModel(row);
+        JTextField[] o = {txtMaNguoi, txtHoTen, txtSdt, txtCccd, txtDiaChi};
+        for (int i = 0; i < o.length; i++) {
+            Object giaTri = modelNguoiThue.getValueAt(r, i);
+            o[i].setText(giaTri == null ? "" : giaTri.toString());
+        }
     }
 
     /** Xóa trắng các ô nhập (nút Làm mới). */
     private void clearForm() {
-        // TODO: setText("") cho các ô, đưa combobox về mục đầu, tbl.clearSelection()
+        txtMaNguoi.setText("");
+        txtHoTen.setText("");
+        txtSdt.setText("");
+        txtCccd.setText("");
+        txtDiaChi.setText("");
+        tblNguoiThue.clearSelection();
     }
 
     /** Kiểm tra các ô nhập, báo lỗi bằng ThongBao.showError và trả về false nếu sai. */
     private boolean validateInput() {
-        // TODO: kiểm tra rỗng / đúng định dạng (dùng Validator)
+        if (Validator.isRong(txtHoTen.getText())) {
+            ThongBao.showError(this, "Vui lòng nhập họ tên!");
+            return false;
+        }
+        if (!Validator.isSoDienThoai(txtSdt.getText().trim())) {
+            ThongBao.showError(this, "Số điện thoại phải có 10 số, bắt đầu bằng 0!");
+            return false;
+        }
+        if (!Validator.isCccd(txtCccd.getText().trim())) {
+            ThongBao.showError(this, "CCCD phải có đúng 12 số!");
+            return false;
+        }
+        if (Validator.isRong(txtDiaChi.getText())) {
+            ThongBao.showError(this, "Vui lòng nhập địa chỉ!");
+            return false;
+        }
         return true;
     }
 
     private void addNguoiThue() {
-        // TODO (Thêm): validateInput() -> tạo đối tượng -> DAO.insert -> thông báo -> loadDuLieu() -> clearForm()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Thêm");
+        if (!validateInput()) {
+            return;
+        }
+        try {
+            NguoiThue n = new NguoiThue();
+            String ma = txtMaNguoi.getText().trim();
+            n.setMaNguoi(ma.isEmpty() ? MaUtil.generateMa("NT", nguoiThueDAO.getMaCuoi(), 3) : ma);
+            n.setHoTen(txtHoTen.getText().trim());
+            n.setSdt(txtSdt.getText().trim());
+            n.setCccd(txtCccd.getText().trim());
+            n.setDiaChi(txtDiaChi.getText().trim());
+            nguoiThueDAO.insert(n);
+            ThongBao.showInfo(this, "Thêm người thuê thành công!");
+            loadDuLieu();
+            clearForm();
+        } catch (RuntimeException ex) {
+            ThongBao.showError(this, ex.getCause() instanceof java.sql.SQLIntegrityConstraintViolationException
+                    ? "Mã người thuê hoặc CCCD đã tồn tại!" : ex.getMessage());
+        }
     }
 
     private void editNguoiThue() {
-        // TODO (Sửa): chọn dòng -> validateInput() -> DAO.update -> loadDuLieu() -> clearForm()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Sửa");
+        int row = tblNguoiThue.getSelectedRow();
+        if (row < 0 || !tblNguoiThue.getValueAt(row, 0).toString().equals(txtMaNguoi.getText())) {
+            ThongBao.showError(this, "Hãy chọn một dòng để sửa và giữ nguyên mã!");
+            return;
+        }
+        if (!validateInput()) {
+            return;
+        }
+        try {
+            NguoiThue n = new NguoiThue();
+            n.setMaNguoi(txtMaNguoi.getText());
+            n.setHoTen(txtHoTen.getText().trim());
+            n.setSdt(txtSdt.getText().trim());
+            n.setCccd(txtCccd.getText().trim());
+            n.setDiaChi(txtDiaChi.getText().trim());
+            nguoiThueDAO.update(n);
+            ThongBao.showInfo(this, "Sửa thành công!");
+            loadDuLieu();
+            clearForm();
+        } catch (RuntimeException ex) {
+            ThongBao.showError(this, ex.getMessage());
+        }
     }
 
     private void deleteNguoiThue() {
-        // TODO (Xóa): chọn dòng -> ThongBao.confirm -> DAO.delete (bắt lỗi khóa ngoại) -> loadDuLieu()
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Xóa");
+        int row = tblNguoiThue.getSelectedRow();
+        if (row < 0) {
+            ThongBao.showError(this, "Vui lòng chọn người thuê cần xóa!");
+            return;
+        }
+        String ma = tblNguoiThue.getValueAt(row, 0).toString();
+        if (!ThongBao.confirm(this, "Xóa người thuê " + ma + "?")) {
+            return;
+        }
+        try {
+            nguoiThueDAO.delete(ma);
+            loadDuLieu();
+            clearForm();
+        } catch (RuntimeException ex) {
+            // lỗi khóa ngoại: người này đã có hợp đồng
+            ThongBao.showError(this, ex.getCause() instanceof java.sql.SQLIntegrityConstraintViolationException
+                    ? "Không thể xóa: người này đã có hợp đồng!" : ex.getMessage());
+        }
     }
 
     private void searchNguoiThue() {
-        // TODO (Tìm kiếm): đọc txtTimKiem -> DAO.search -> hiển thị lên bảng
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Tìm kiếm");
+        try {
+            clearForm();
+            modelNguoiThue.setRowCount(0);
+            for (NguoiThue n : nguoiThueDAO.search(txtTimKiem.getText().trim())) {
+                modelNguoiThue.addRow(new Object[]{n.getMaNguoi(), n.getHoTen(), n.getSdt(),
+                    n.getCccd(), n.getDiaChi(), ""});
+            }
+        } catch (RuntimeException ex) {
+            ThongBao.showError(this, ex.getMessage());
+        }
     }
 
     private void openLichSuThue() {
-        // TODO: hiện các hợp đồng đã và đang có của người thuê đang chọn
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng này");
+        String ma = txtMaNguoi.getText();
+        if (Validator.isRong(ma)) {
+            ThongBao.showError(this, "Vui lòng chọn người thuê!");
+            return;
+        }
+        try {
+            String lichSu = nguoiThueDAO.getLichSuThue(ma);
+            ThongBao.showInfo(this, lichSu.isEmpty() ? "Người này chưa có hợp đồng nào." : lichSu);
+        } catch (RuntimeException ex) {
+            ThongBao.showError(this, ex.getMessage());
+        }
     }
 
 }
