@@ -20,7 +20,6 @@ import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 /**
- * Màn hình đăng nhập. TV1 hoàn thiện thêm: quên mật khẩu.
  * @author TV1
  */
 public class DangNhapFrame extends JFrame {
@@ -31,7 +30,7 @@ public class DangNhapFrame extends JFrame {
     private final JCheckBox chkHienMatKhau = new JCheckBox("Hiện mật khẩu");
     private final JButton btnDangNhap = new JButton("Đăng nhập");
     private final JButton btnThoat = new JButton("Thoát");
-    private final JButton btnQuenMatKhau = new JButton("Quên mật khẩu?");
+    private final JButton btnDangKy = new JButton("Đăng ký");
 
     public DangNhapFrame() {
         setTitle("Đăng nhập - Quản lý phòng trọ");
@@ -73,9 +72,9 @@ public class DangNhapFrame extends JFrame {
         pnl.add(pnlNut, gc);
 
         gc.gridy = 5;
-        btnQuenMatKhau.setBorderPainted(false);
-        btnQuenMatKhau.setContentAreaFilled(false);
-        pnl.add(btnQuenMatKhau, gc);
+        btnDangKy.setBorderPainted(false);
+        btnDangKy.setContentAreaFilled(false);
+        pnl.add(btnDangKy, gc);
 
         setContentPane(pnl);
         getRootPane().setDefaultButton(btnDangNhap);
@@ -84,11 +83,10 @@ public class DangNhapFrame extends JFrame {
     private void addEvents() {
         char kyTuMacDinh = pwdMatKhau.getEchoChar();
         chkHienMatKhau.addActionListener(e ->
-                pwdMatKhau.setEchoChar(chkHienMatKhau.isSelected() ? (char) 0 : kyTuMacDinh));
+        pwdMatKhau.setEchoChar(chkHienMatKhau.isSelected() ? (char) 0 : kyTuMacDinh));
         btnDangNhap.addActionListener(e -> dangNhap());
         btnThoat.addActionListener(e -> System.exit(0));
-        btnQuenMatKhau.addActionListener(e ->
-                ThongBao.showInfo(this, "Chức năng Quên mật khẩu do TV1 làm (xem file phân công)."));
+        btnDangKy.addActionListener(e -> new DangKyDialog(this).setVisible(true));
     }
 
     private void dangNhap() {
