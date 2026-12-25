@@ -13,6 +13,7 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import com.qlphongtro.util.HangSo;
 
 public class NguoiThueDAO {
 
@@ -22,30 +23,35 @@ public class NguoiThueDAO {
     }
 
     public List<NguoiThue> search(String tuKhoa) {
-        List<NguoiThue> dsNguoi = new ArrayList<>();
-        String sql = "SELECT * FROM NguoiThue WHERE MaNguoi LIKE ? OR Hoten LIKE ? "
-                + "OR SDT LIKE ? OR CCCD LIKE ? ORDER BY MaNguoi";
-        try (Connection con = DBConnection.getConnection();
-                PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 1; i <= 4; i++) {
-                ps.setString(i, "%" + tuKhoa + "%");
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    NguoiThue nguoi = new NguoiThue();
-                    nguoi.setMaNguoi(rs.getString("MaNguoi"));
-                    nguoi.setHoTen(rs.getString("Hoten"));
-                    nguoi.setSdt(rs.getString("SDT"));
-                    nguoi.setCccd(rs.getString("CCCD"));
-                    nguoi.setDiaChi(rs.getString("DiaChi"));
-                    dsNguoi.add(nguoi);
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi đọc bảng NguoiThue: " + e.getMessage(), e);
+    List<NguoiThue> ds = new ArrayList<>();
+    String sql = "SELECT n.*, "
+            + "(SELECT GROUP_CONCAT(h.MaPhong SEPARATOR ', ') FROM HopDong h "
+            + " WHERE h.MaNguoi = n.MaNguoi AND h.TrangThai = ?) AS PhongDangThue "
+            + "FROM NguoiThue n "
+            + "WHERE n.MaNguoi LIKE ? OR n.Hoten LIKE ? OR n.SDT LIKE ? OR n.CCCD LIKE ? "
+            + "ORDER BY n.MaNguoi";
+    try (Connection con = DBConnection.getConnection();
+            PreparedStatement ps = con.prepareStatement(sql)) {
+        ps.setString(1, HangSo.HD_CON_HAN);
+        for (int i = 2; i <= 5; i++) {
+            ps.setString(i, "%" + tuKhoa + "%");
         }
-        return dsNguoi;
+        ResultSet rs = ps.executeQuery();
+        while (rs.next()) {
+            NguoiThue n = new NguoiThue();
+            n.setMaNguoi(rs.getString("MaNguoi"));
+            n.setHoTen(rs.getString("Hoten"));
+            n.setSdt(rs.getString("SDT"));
+            n.setCccd(rs.getString("CCCD"));
+            n.setDiaChi(rs.getString("DiaChi"));
+            n.setPhongDangThue(rs.getString("PhongDangThue"));
+            ds.add(n);
+        }
+    } catch (SQLException e) {
+        throw new RuntimeException("Lỗi đọc bảng NguoiThue: " + e.getMessage(), e);
     }
+    return ds;
+}
 
     // Mã lớn nhất hiện có, dùng để sinh mã mới
     public String getMaCuoi() {
