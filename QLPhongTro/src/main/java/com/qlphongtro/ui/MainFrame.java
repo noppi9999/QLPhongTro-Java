@@ -30,7 +30,6 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         buildUI();
     }
-
     private void buildUI() {
         JPanel pnlTrai = new JPanel(new BorderLayout());
         pnlTrai.setPreferredSize(new Dimension(210, 0));
@@ -52,8 +51,6 @@ public class MainFrame extends JFrame {
         add(pnlNoiDung, BorderLayout.CENTER);
         cardLayout.show(pnlNoiDung, "Trang chủ");
     }
-
-    /** Đăng ký các trang. Tham số cuối = true nghĩa là chỉ Admin được thấy. */
     private void buildMenu() {
         themTrang("Trang chủ", new DashboardPanel(), false);
         themTrang("Phòng trọ", new PhongTroPanel(), false);
@@ -67,7 +64,6 @@ public class MainFrame extends JFrame {
         themTrang("Báo cáo", new BaoCaoPanel(), true);
         themTrang("Tài khoản", new TaiKhoanPanel(), true);
     }
-
     private void themTrang(String ten, JPanel panel, boolean chiAdmin) {
         if (chiAdmin && !PhienDangNhap.isAdmin()) {
             return;
@@ -77,7 +73,6 @@ public class MainFrame extends JFrame {
         btn.addActionListener(e -> cardLayout.show(pnlNoiDung, ten));
         pnlMenu.add(btn);
     }
-
     private void dangXuat() {
         if (ThongBao.confirm(this, "Bạn có chắc muốn đăng xuất?")) {
             PhienDangNhap.dangXuat();

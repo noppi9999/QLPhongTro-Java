@@ -139,7 +139,7 @@ public class HopDongPanel extends JPanel {
     }
 
     /** Đổ dữ liệu từ DAO lên bảng modelHopDong. */
-    private void loadDuLieu() {
+    public void loadDuLieu() {
         // TODO: modelHopDong.setRowCount(0); gọi DAO.getAll(); addRow từng bản ghi
         try {
             hienThi(hopDongDAO.getAll());
