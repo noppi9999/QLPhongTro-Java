@@ -116,6 +116,17 @@ public class TaiKhoanDAO {
         }
         return ds;
     }
+    
+    public boolean isTonTaiEmail(String email) throws SQLException {
+    String sql = "SELECT 1 FROM taikhoan WHERE Email = ?";
+    try (Connection con = DBConnection.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+        ps.setString(1, email);
+        try (ResultSet rs = ps.executeQuery()) {
+            return rs.next();
+        }
+    }
+}
     private TaiKhoan mapRow(ResultSet rs) throws SQLException {
         TaiKhoan tk = new TaiKhoan();
         tk.setMaTK(rs.getInt("MaTK"));
