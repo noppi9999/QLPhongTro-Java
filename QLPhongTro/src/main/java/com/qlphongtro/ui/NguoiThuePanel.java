@@ -15,7 +15,6 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
-
 import com.qlphongtro.dao.NguoiThueDAO;
 import com.qlphongtro.model.NguoiThue;
 import com.qlphongtro.util.MaUtil;
@@ -58,7 +57,7 @@ public class NguoiThuePanel extends JPanel {
         loadDuLieu();
     }
 
-    // ============================================================ GIAO DIỆN (đã xong)
+    // GIAO DIỆN 
     private void buildUI() {
         setLayout(new BorderLayout(8, 8));
         setBorder(new EmptyBorder(10, 10, 10, 10));
@@ -99,15 +98,14 @@ public class NguoiThuePanel extends JPanel {
             }
         });
     }
-
-    // ============================================================ XỬ LÝ (TODO: bạn viết)
+    // ------------------------------------------------------------------------------------------------------------------
+    // XỬ LÝ 
     /** Đổ dữ liệu từ DAO lên bảng modelNguoiThue. */
     private void loadDuLieu() {
         try {
             modelNguoiThue.setRowCount(0);
             for (NguoiThue n : nguoiThueDAO.getAll()) {
-                modelNguoiThue.addRow(new Object[]{n.getMaNguoi(), n.getHoTen(), n.getSdt(),
-                    n.getCccd(), n.getDiaChi(), ""});
+                modelNguoiThue.addRow(new Object[]{n.getMaNguoi(), n.getHoTen(), n.getSdt(), n.getCccd(), n.getDiaChi(), n.getPhongDangThue()});
             }
         } catch (RuntimeException ex) {
             ThongBao.showError(this, ex.getMessage());
@@ -229,7 +227,7 @@ public class NguoiThuePanel extends JPanel {
             modelNguoiThue.setRowCount(0);
             for (NguoiThue n : nguoiThueDAO.search(txtTimKiem.getText().trim())) {
                 modelNguoiThue.addRow(new Object[]{n.getMaNguoi(), n.getHoTen(), n.getSdt(),
-                    n.getCccd(), n.getDiaChi(), ""});
+                    n.getCccd(), n.getDiaChi(), n.getPhongDangThue()});
             }
         } catch (RuntimeException ex) {
             ThongBao.showError(this, ex.getMessage());
