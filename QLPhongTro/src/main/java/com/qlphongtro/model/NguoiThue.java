@@ -4,16 +4,20 @@
  */
 package com.qlphongtro.model;
 
+
 public class NguoiThue {
     private String maNguoi;
     private String hoTen;
     private String sdt;
     private String cccd;
     private String diaChi;
+    private String phongDangThue;
+
+
 
     public NguoiThue() {
     }
-
+    
     public String getMaNguoi() { return maNguoi; }
     public void setMaNguoi(String maNguoi) { this.maNguoi = maNguoi; }
     public String getHoTen() { return hoTen; }
@@ -24,4 +28,6 @@ public class NguoiThue {
     public void setCccd(String cccd) { this.cccd = cccd; }
     public String getDiaChi() { return diaChi; }
     public void setDiaChi(String diaChi) { this.diaChi = diaChi; }
+    public String getPhongDangThue() { return phongDangThue; }
+    public void setPhongDangThue(String phongDangThue) { this.phongDangThue = phongDangThue; }
 }
