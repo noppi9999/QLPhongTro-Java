@@ -10,25 +10,28 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 public class HoaDonDAO {
+    private void ganThamSo(PreparedStatement ps, HoaDon hd) throws SQLException{
+        ps.setString(1,hd.getMaHD());
+        ps.setString(2,hd.getMaPhong());
+        ps.setDate(3,new java.sql.Date(hd.getThoiGian().getTime()));
+        ps.setBigDecimal(4,hd.getTienPhong());
+        ps.setInt(5,hd.getDienCu());
+        ps.setInt(6,hd.getDienMoi());
+        ps.setBigDecimal(7,hd.getDonGiaDien());
+        ps.setInt(8,hd.getNuocCu());
+        ps.setInt(9,hd.getNuocMoi());
+        ps.setBigDecimal(10,hd.getDonGiaNuoc());
+        ps.setInt(11,hd.getPhiDV());
+        ps.setBigDecimal(12,hd.getTong());
+        ps.setString(13,hd.getTrangThai());
+        ps.setString(14,hd.getMaHoaDon());
+    }
     public void addHoaDon(HoaDon hd) throws SQLException{
-        String sql="INSERT INTO hoadon (MaHoaDon,MaHD,MaPhong,ThoiGian,TienPhong,DienCu,DienMoi,DonGiaDien,NuocCu,NuocMoi,"
-                + "DonGiaNuoc,PhiDV,Tong,TrangThai) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String sql="INSERT INTO hoadon (MaHD,MaPhong,ThoiGian,TienPhong,DienCu,DienMoi,DonGiaDien,NuocCu,NuocMoi,"
+                + "DonGiaNuoc,PhiDV,Tong,TrangThai,MaHoaDon) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try(Connection con=DBConnection.getConnection();
             PreparedStatement ps=con.prepareStatement(sql)){
-                ps.setString(1,hd.getMaHoaDon());
-                ps.setString(2,hd.getMaHD());
-                ps.setString(3,hd.getMaPhong());
-                ps.setDate(4,new java.sql.Date(hd.getThoiGian().getTime()));
-                ps.setBigDecimal(5,hd.getTienPhong());
-                ps.setInt(6,hd.getDienCu());
-                ps.setInt(7,hd.getDienMoi());
-                ps.setBigDecimal(8,hd.getDonGiaDien());
-                ps.setInt(9,hd.getNuocCu());
-                ps.setInt(10,hd.getNuocMoi());
-                ps.setBigDecimal(11,hd.getDonGiaNuoc());
-                ps.setInt(12,hd.getPhiDV());
-                ps.setBigDecimal(13,hd.getTong());
-                ps.setString(14,hd.getTrangThai());
+                ganThamSo(ps,hd);
                 ps.executeUpdate();
         }
     }
@@ -51,20 +54,7 @@ public class HoaDonDAO {
                 + "DonGiaDien=?,NuocCu=?,NuocMoi=?,DonGiaNuoc=?,PhiDV=?,Tong=?,TrangThai=? WHERE MaHoaDon=?";
         try(Connection con=DBConnection.getConnection();
             PreparedStatement ps=con.prepareStatement(sql)){
-                ps.setString(1,hd.getMaHD());
-                ps.setString(2,hd.getMaPhong());
-                ps.setDate(3,new java.sql.Date(hd.getThoiGian().getTime()));
-                ps.setBigDecimal(4,hd.getTienPhong());
-                ps.setInt(5,hd.getDienCu());
-                ps.setInt(6,hd.getDienMoi());
-                ps.setBigDecimal(7,hd.getDonGiaDien());
-                ps.setInt(8,hd.getNuocCu());
-                ps.setInt(9,hd.getNuocMoi());
-                ps.setBigDecimal(10,hd.getDonGiaNuoc());
-                ps.setInt(11,hd.getPhiDV());
-                ps.setBigDecimal(12,hd.getTong());
-                ps.setString(13,hd.getTrangThai());
-                ps.setString(14,hd.getMaHoaDon());
+                ganThamSo(ps,hd);
                 ps.executeUpdate();
         }
     }

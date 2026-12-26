@@ -117,7 +117,6 @@ public class HoaDonPanel extends JPanel {
 
         add(new JScrollPane(tblHoaDon), BorderLayout.CENTER);
 
-        // Dưới: bên trái là ô nhập hóa đơn, bên phải là dịch vụ
         JPanel pnlForm = UiHelper.formLuoi(2,
                 "Mã hóa đơn", txtMaHoaDon, "Hợp đồng", cboHopDong,
                 "Phòng", txtMaPhong, "Thời gian", spnThoiGian,
@@ -180,7 +179,7 @@ public class HoaDonPanel extends JPanel {
     public void loadCombobox() {
         cboHopDong.removeAllItems();
         cboHopDong.addItem("(chọn hợp đồng còn hạn)");
-        try {
+        try{
             for(HopDong hd:hopDongDAO.getAll()){
                 if(HangSo.HD_CON_HAN.equals(hd.getTrangThai())){
                     cboHopDong.addItem(hd.getMaHD()+" - "+hd.getMaPhong()+" ("+hd.getTenNguoi()+")");
@@ -205,16 +204,8 @@ public class HoaDonPanel extends JPanel {
             BigDecimal tienDien=hd.getDonGiaDien().multiply(BigDecimal.valueOf(hd.getDienMoi()-hd.getDienCu()));
             BigDecimal tienNuoc=hd.getDonGiaNuoc().multiply(BigDecimal.valueOf(hd.getNuocMoi()-hd.getNuocCu()));
             modelHoaDon.addRow(new Object[]{
-                hd.getMaHoaDon(),
-                hd.getMaHD(),
-                hd.getMaPhong(),
-                hd.getThoiGian(),
-                hd.getTienPhong(),
-                tienDien,
-                tienNuoc,
-                hd.getPhiDV(),
-                hd.getTong(),
-                hd.getTrangThai()
+                hd.getMaHoaDon(),hd.getMaHD(),hd.getMaPhong(),hd.getThoiGian(),
+                hd.getTienPhong(),tienDien,tienNuoc,hd.getPhiDV(),hd.getTong(),hd.getTrangThai()
             });
         }
     }
@@ -251,39 +242,30 @@ public class HoaDonPanel extends JPanel {
         if(row<0)return;
         String maHoaDon=modelHoaDon.getValueAt(row,0).toString();
         try{
-            for(HoaDon hd:hoaDonDAO.getAll()){
-                if(hd.getMaHoaDon().equals(maHoaDon)){
-                    txtMaHoaDon.setText(hd.getMaHoaDon());
-                    txtMaPhong.setText(hd.getMaPhong());
-                    if(hd.getThoiGian()!=null){
-                        spnThoiGian.setValue(hd.getThoiGian());
+            HoaDon hd=hoaDonDAO.getById(maHoaDon);
+            if(hd!=null){
+                txtMaHoaDon.setText(hd.getMaHoaDon());
+                txtMaPhong.setText(hd.getMaPhong());
+                if(hd.getThoiGian()!=null) spnThoiGian.setValue(hd.getThoiGian());
+                txtTienPhong.setText(String.valueOf(hd.getTienPhong()));
+                txtDienCu.setText(String.valueOf(hd.getDienCu()));
+                txtDienMoi.setText(String.valueOf(hd.getDienMoi()));
+                txtDonGiaDien.setText(String.valueOf(hd.getDonGiaDien()));
+                txtNuocCu.setText(String.valueOf(hd.getNuocCu()));
+                txtNuocMoi.setText(String.valueOf(hd.getNuocMoi()));
+                txtDonGiaNuoc.setText(String.valueOf(hd.getDonGiaNuoc()));
+                cboTrangThai.setSelectedItem(hd.getTrangThai());
+                for(int i=1;i<cboHopDong.getItemCount();i++){
+                    if(cboHopDong.getItemAt(i).startsWith(hd.getMaHD()+" - ")){
+                        cboHopDong.setSelectedIndex(i);
+                        break;
                     }
-                    txtTienPhong.setText(String.valueOf(hd.getTienPhong()));
-                    txtDienCu.setText(String.valueOf(hd.getDienCu()));
-                    txtDienMoi.setText(String.valueOf(hd.getDienMoi()));
-                    txtDonGiaDien.setText(String.valueOf(hd.getDonGiaDien()));
-                    txtNuocCu.setText(String.valueOf(hd.getNuocCu()));
-                    txtNuocMoi.setText(String.valueOf(hd.getNuocMoi()));
-                    txtDonGiaNuoc.setText(String.valueOf(hd.getDonGiaNuoc()));
-                    cboTrangThai.setSelectedItem(hd.getTrangThai());
-                    for(int i=1;i<cboHopDong.getItemCount();i++){
-                        if(cboHopDong.getItemAt(i).startsWith(hd.getMaHD()+" - ")){
-                            cboHopDong.setSelectedIndex(i);
-                            break;
-                        }
-                    }
-                    break;
                 }
             }
             modelChiTietDV.setRowCount(0);
             for(ChiTietDichVu ct:chiTietDichVuDAO.getByMaHoaDon(maHoaDon)){
                 BigDecimal thanhTien=ct.getDonGia().multiply(BigDecimal.valueOf(ct.getSoLuong()));
-                modelChiTietDV.addRow(new Object[]{
-                    ct.getTenDV(),
-                    ct.getSoLuong(),
-                    ct.getDonGia(),
-                    thanhTien
-                });
+                modelChiTietDV.addRow(new Object[]{ct.getTenDV(),ct.getSoLuong(),ct.getDonGia(),thanhTien});
             }
             calcTongTien();
         }catch(Exception e){
@@ -292,7 +274,6 @@ public class HoaDonPanel extends JPanel {
     }
     private void clearForm(){
         txtMaHoaDon.setText("");
-        cboHopDong.setSelectedIndex(0);
         txtMaPhong.setText("");
         spnThoiGian.setValue(new java.util.Date());
         txtTienPhong.setText("");
@@ -303,7 +284,6 @@ public class HoaDonPanel extends JPanel {
         txtNuocMoi.setText("");
         txtDonGiaNuoc.setText("");
         cboTrangThai.setSelectedIndex(0);
-        cboDichVu.setSelectedIndex(0);
         txtSoLuongDV.setText("1");
         modelChiTietDV.setRowCount(0);
         lblPhiDV.setText("Phí dịch vụ: 0 đ");
@@ -345,20 +325,46 @@ public class HoaDonPanel extends JPanel {
             return false;
         }
     }
+    private BigDecimal tinhPhiDV(){
+        BigDecimal phiDV=BigDecimal.ZERO;
+        for(int i=0;i<modelChiTietDV.getRowCount();i++){
+            phiDV=phiDV.add(new BigDecimal(modelChiTietDV.getValueAt(i,3).toString()));
+        }
+        return phiDV;
+    }
+    private HoaDon layHoaDonTuForm(String maHoaDon){
+        HoaDon hd=new HoaDon();
+        hd.setMaHoaDon(maHoaDon);
+        hd.setMaHD(cboHopDong.getSelectedItem().toString().split(" - ")[0]);
+        hd.setMaPhong(txtMaPhong.getText().trim());
+        hd.setThoiGian((java.util.Date) spnThoiGian.getValue());
+        BigDecimal tienPhong=new BigDecimal(txtTienPhong.getText().trim());
+        int dienCu=Integer.parseInt(txtDienCu.getText().trim());
+        int dienMoi=Integer.parseInt(txtDienMoi.getText().trim());
+        BigDecimal donGiaDien=new BigDecimal(txtDonGiaDien.getText().trim());
+        int nuocCu=Integer.parseInt(txtNuocCu.getText().trim());
+        int nuocMoi=Integer.parseInt(txtNuocMoi.getText().trim());
+        BigDecimal donGiaNuoc=new BigDecimal(txtDonGiaNuoc.getText().trim());
+        BigDecimal phiDV=tinhPhiDV();
+        BigDecimal tienDien=donGiaDien.multiply(BigDecimal.valueOf(dienMoi-dienCu));
+        BigDecimal tienNuoc=donGiaNuoc.multiply(BigDecimal.valueOf(nuocMoi-nuocCu));
+        hd.setTienPhong(tienPhong);
+        hd.setDienCu(dienCu);
+        hd.setDienMoi(dienMoi);
+        hd.setDonGiaDien(donGiaDien);
+        hd.setNuocCu(nuocCu);
+        hd.setNuocMoi(nuocMoi);
+        hd.setDonGiaNuoc(donGiaNuoc);
+        hd.setPhiDV(phiDV.intValue());
+        hd.setTong(tienPhong.add(tienDien).add(tienNuoc).add(phiDV));
+        hd.setTrangThai(cboTrangThai.getSelectedItem().toString());
+        return hd;
+    }
     private void calcTongTien() {
         try{
-            BigDecimal phiDV=BigDecimal.ZERO;
-            for(int i=0;i<modelChiTietDV.getRowCount();i++){
-                phiDV=phiDV.add(new BigDecimal(modelChiTietDV.getValueAt(i,3).toString()));
-            }
-            BigDecimal tienPhong=new BigDecimal(txtTienPhong.getText().trim());
-            BigDecimal tienDien=new BigDecimal(txtDonGiaDien.getText().trim())
-                        .multiply(BigDecimal.valueOf(Integer.parseInt(txtDienMoi.getText().trim())-Integer.parseInt(txtDienCu.getText().trim())));
-            BigDecimal tienNuoc=new BigDecimal(txtDonGiaNuoc.getText().trim())
-                        .multiply(BigDecimal.valueOf(Integer.parseInt(txtNuocMoi.getText().trim())-Integer.parseInt(txtNuocCu.getText().trim())));
-            BigDecimal tong=tienPhong.add(tienDien).add(tienNuoc).add(phiDV);
-            lblPhiDV.setText(String.format("Phí dịch vụ: %,.0f đ",phiDV));
-            lblTong.setText(String.format("TỔNG: %,.0f đ",tong));
+            HoaDon hd=layHoaDonTuForm("");
+            lblPhiDV.setText(String.format("Phí dịch vụ: %,.0f đ",BigDecimal.valueOf(hd.getPhiDV())));
+            lblTong.setText(String.format("TỔNG: %,.0f đ",hd.getTong()));
         }catch(Exception e){
             ThongBao.showError(this,"Vui lòng nhập đầy đủ số hợp lệ trước khi tính tiền!");
         }
@@ -374,10 +380,7 @@ public class HoaDonPanel extends JPanel {
             String maDV=cboDichVu.getSelectedItem().toString().split(" - ")[0];
             for(DichVu dv:dichVuDAO.getAll()){
                 if(dv.getMaDV().equals(maDV)){
-                    modelChiTietDV.addRow(new Object[]{
-                        dv.getTenDV(),sl,dv.getDonGia(),
-                        dv.getDonGia()*sl
-                    });
+                    modelChiTietDV.addRow(new Object[]{dv.getTenDV(),sl,dv.getDonGia(),dv.getDonGia()*sl});
                     break;
                 }
             }
@@ -399,36 +402,12 @@ public class HoaDonPanel extends JPanel {
     }
     private void addHoaDon() {
         if(!validateInput())return;
-        calcTongTien();
         try{
-            HoaDon hd=new HoaDon();
-            hd.setMaHoaDon(taoMaHoaDonMoi());
-            hd.setMaHD(cboHopDong.getSelectedItem().toString().split(" - ")[0]);
-            hd.setMaPhong(txtMaPhong.getText().trim());
-            hd.setThoiGian((java.util.Date) spnThoiGian.getValue());
-            BigDecimal tienPhong=new BigDecimal(txtTienPhong.getText().trim());
-            int dienCu=Integer.parseInt(txtDienCu.getText().trim());
-            int dienMoi=Integer.parseInt(txtDienMoi.getText().trim());
-            BigDecimal donGiaDien=new BigDecimal(txtDonGiaDien.getText().trim());
-            int nuocCu=Integer.parseInt(txtNuocCu.getText().trim());
-            int nuocMoi=Integer.parseInt(txtNuocMoi.getText().trim());
-            BigDecimal donGiaNuoc=new BigDecimal(txtDonGiaNuoc.getText().trim());
-            
-            hd.setTienPhong(tienPhong);
-            hd.setDienCu(dienCu);
-            hd.setDienMoi(dienMoi);
-            hd.setDonGiaDien(donGiaDien);
-            hd.setNuocCu(nuocCu);
-            hd.setNuocMoi(nuocMoi);
-            hd.setDonGiaNuoc(donGiaNuoc);
-            
+            HoaDon hd=layHoaDonTuForm(taoMaHoaDonMoi());
             ArrayList<ChiTietDichVu> dsDV=new ArrayList<>();
             List<DichVu> ds=dichVuDAO.getAll();
-            BigDecimal phiDV=BigDecimal.ZERO;
             for(int i=0;i<modelChiTietDV.getRowCount();i++){
                 String tenDV=modelChiTietDV.getValueAt(i,0).toString();
-                int soLuong=Integer.parseInt(modelChiTietDV.getValueAt(i,1).toString());
-                BigDecimal donGia=new BigDecimal(modelChiTietDV.getValueAt(i,2).toString());
                 ChiTietDichVu ct=new ChiTietDichVu();
                 ct.setTenDV(tenDV);
                 for(DichVu dv:ds){
@@ -437,23 +416,12 @@ public class HoaDonPanel extends JPanel {
                         break;
                     }
                 }
-                ct.setSoLuong(soLuong);
-                ct.setDonGia(donGia);
+                ct.setSoLuong(Integer.parseInt(modelChiTietDV.getValueAt(i,1).toString()));
+                ct.setDonGia(new BigDecimal(modelChiTietDV.getValueAt(i,2).toString()));
                 dsDV.add(ct);
-                phiDV=phiDV.add(donGia.multiply(BigDecimal.valueOf(soLuong)));
             }
-            BigDecimal tienDien=donGiaDien.multiply(BigDecimal.valueOf(dienMoi-dienCu));
-            BigDecimal tienNuoc=donGiaNuoc.multiply(BigDecimal.valueOf(nuocMoi-nuocCu));
-            BigDecimal tong=tienPhong.add(tienDien).add(tienNuoc).add(phiDV);
-
-            hd.setPhiDV(phiDV.intValue());
-            hd.setTong(tong);
-            hd.setTrangThai(cboTrangThai.getSelectedItem().toString());
-
             hoaDonDAO.addHoaDon(hd);
-            if(!dsDV.isEmpty()){
-                hoaDonDAO.insertChiTietDV(hd.getMaHoaDon(),dsDV);
-            }
+            if(!dsDV.isEmpty()) hoaDonDAO.insertChiTietDV(hd.getMaHoaDon(),dsDV);
             ThongBao.showInfo(this,"Thêm hóa đơn thành công!");
             clearForm();
             loadDuLieu();
@@ -466,14 +434,11 @@ public class HoaDonPanel extends JPanel {
         try{
             for(HoaDon h:hoaDonDAO.getAll()){
                 String ma=h.getMaHoaDon();
-                if(ma!=null && ma.startsWith("HD") && ma.compareTo(maCuoi)>0){
-                    maCuoi=ma;
-                }
+                if(ma!=null && ma.startsWith("HD") && ma.compareTo(maCuoi)>0) maCuoi=ma;
             }
         }catch(Exception ignored){
         }
-        int so=Integer.parseInt(maCuoi.substring(2))+1;
-        return String.format("HD%03d",so);
+        return String.format("HD%03d",Integer.parseInt(maCuoi.substring(2))+1);
     }
     private void editHoaDon() {
         int row=tblHoaDon.getSelectedRow();
@@ -482,41 +447,8 @@ public class HoaDonPanel extends JPanel {
             return;
         }
         if(!validateInput())return;
-        calcTongTien();
         try{
-            HoaDon hd=new HoaDon();
-            hd.setMaHoaDon(tblHoaDon.getValueAt(row,0).toString());
-            hd.setMaHD(cboHopDong.getSelectedItem().toString().split(" - ")[0]);
-            hd.setMaPhong(txtMaPhong.getText().trim());
-            hd.setThoiGian((java.util.Date) spnThoiGian.getValue());
-            BigDecimal tienPhong=new BigDecimal(txtTienPhong.getText().trim());
-            int dienCu=Integer.parseInt(txtDienCu.getText().trim());
-            int dienMoi=Integer.parseInt(txtDienMoi.getText().trim());
-            BigDecimal donGiaDien=new BigDecimal(txtDonGiaDien.getText().trim());
-            int nuocCu=Integer.parseInt(txtNuocCu.getText().trim());
-            int nuocMoi=Integer.parseInt(txtNuocMoi.getText().trim());
-            BigDecimal donGiaNuoc=new BigDecimal(txtDonGiaNuoc.getText().trim());
-
-            BigDecimal phiDV=BigDecimal.ZERO;
-            for(int i=0;i<modelChiTietDV.getRowCount();i++){
-                phiDV=phiDV.add(new BigDecimal(modelChiTietDV.getValueAt(i,3).toString()));
-            }
-            BigDecimal tienDien=donGiaDien.multiply(BigDecimal.valueOf(dienMoi-dienCu));
-            BigDecimal tienNuoc=donGiaNuoc.multiply(BigDecimal.valueOf(nuocMoi-nuocCu));
-            BigDecimal tong=tienPhong.add(tienDien).add(tienNuoc).add(phiDV);
-
-            hd.setTienPhong(tienPhong);
-            hd.setDienCu(dienCu);
-            hd.setDienMoi(dienMoi);
-            hd.setDonGiaDien(donGiaDien);
-            hd.setNuocCu(nuocCu);
-            hd.setNuocMoi(nuocMoi);
-            hd.setDonGiaNuoc(donGiaNuoc);
-            hd.setPhiDV(phiDV.intValue());
-            hd.setTong(tong);
-            hd.setTrangThai(cboTrangThai.getSelectedItem().toString());
-
-            hoaDonDAO.updateHoaDon(hd);
+            hoaDonDAO.updateHoaDon(layHoaDonTuForm(tblHoaDon.getValueAt(row,0).toString()));
             ThongBao.showInfo(this,"Cập nhật hóa đơn thành công!");
             clearForm();
             loadDuLieu();
@@ -530,15 +462,12 @@ public class HoaDonPanel extends JPanel {
             ThongBao.showError(this,"Vui lòng chọn hóa đơn cần xóa!");
             return;
         }
-        String trangThai=String.valueOf(tblHoaDon.getValueAt(row,9));
-        if(!trangThai.equalsIgnoreCase("Chưa thu")){
+        if(!String.valueOf(tblHoaDon.getValueAt(row,9)).equalsIgnoreCase("Chưa thu")){
             ThongBao.showError(this,"Chỉ được xóa hóa đơn ở trạng thái 'Chưa thu'!");
             return;
         }
         String maHoaDon=tblHoaDon.getValueAt(row,0).toString();
-        if(!ThongBao.confirm(this,"Bạn có chắc muốn xóa hóa đơn "+maHoaDon+"?")){
-            return;
-        }
+        if(!ThongBao.confirm(this,"Bạn có chắc muốn xóa hóa đơn "+maHoaDon+"?"))return;
         try{
             hoaDonDAO.deleteHoaDon(maHoaDon);
             ThongBao.showInfo(this,"Xóa hóa đơn thành công!");
@@ -549,9 +478,8 @@ public class HoaDonPanel extends JPanel {
         }
     }
     private void searchHoaDon(){
-        String key=txtTimKiem.getText().trim();
         try{
-            hienThiDanhSach(hoaDonDAO.search(key));
+            hienThiDanhSach(hoaDonDAO.search(txtTimKiem.getText().trim()));
         }catch(Exception e){
             ThongBao.showError(this,"Lỗi tìm kiếm: "+e.getMessage());
         }
@@ -582,8 +510,7 @@ public class HoaDonPanel extends JPanel {
             ThongBao.showError(this,"Vui lòng chọn hóa đơn cần thu tiền!");
             return;
         }
-        String trangThai=String.valueOf(tblHoaDon.getValueAt(row,9));
-        if(trangThai.equalsIgnoreCase("Đã thu")){
+        if(String.valueOf(tblHoaDon.getValueAt(row,9)).equalsIgnoreCase("Đã thu")){
             ThongBao.showInfo(this,"Hóa đơn này đã thu tiền rồi!");
             return;
         }
@@ -604,21 +531,12 @@ public class HoaDonPanel extends JPanel {
         JFileChooser chooser=new JFileChooser();
         chooser.setSelectedFile(new File("HoaDon_"+maHoaDon+".txt"));
         if(chooser.showSaveDialog(this)!=JFileChooser.APPROVE_OPTION)return;
-        try{
-            FileWriter fw=new FileWriter(chooser.getSelectedFile());
-            BufferedWriter bw=new BufferedWriter(fw);
+        try(BufferedWriter bw=new BufferedWriter(new FileWriter(chooser.getSelectedFile()))){
+            String[] nhan={"Mã hóa đơn","Mã hợp đồng","Phòng","Thời gian","Tiền phòng","Tiền điện","Tiền nước","Phí dịch vụ","Tổng tiền","Trạng thái"};
             bw.write("=== HÓA ĐƠN TIỀN PHÒNG ===");bw.newLine();
-            bw.write("Mã hóa đơn: "+maHoaDon);bw.newLine();
-            bw.write("Mã hợp đồng: "+tblHoaDon.getValueAt(row,1));bw.newLine();
-            bw.write("Phòng: "+tblHoaDon.getValueAt(row,2));bw.newLine();
-            bw.write("Thời gian: "+tblHoaDon.getValueAt(row,3));bw.newLine();
-            bw.write("Tiền phòng: "+tblHoaDon.getValueAt(row,4));bw.newLine();
-            bw.write("Tiền điện: "+tblHoaDon.getValueAt(row,5));bw.newLine();
-            bw.write("Tiền nước: "+tblHoaDon.getValueAt(row,6));bw.newLine();
-            bw.write("Phí dịch vụ: "+tblHoaDon.getValueAt(row,7));bw.newLine();
-            bw.write("Tổng tiền: "+tblHoaDon.getValueAt(row,8));bw.newLine();
-            bw.write("Trạng thái: "+tblHoaDon.getValueAt(row,9));bw.newLine();
-            bw.close();
+            for(int i=0;i<nhan.length;i++){
+                bw.write(nhan[i]+": "+tblHoaDon.getValueAt(row,i));bw.newLine();
+            }
             ThongBao.showInfo(this,"Xuất file thành công!");
         }catch(Exception e){
             ThongBao.showError(this,"Lỗi xuất file: "+e.getMessage());
