@@ -16,14 +16,22 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Trang thu tiền và lịch sử thanh toán (bảng ThanhToan, HoaDon).
- * GIAO DIỆN ĐÃ DỰNG SẴN. TV4 chỉ cần viết phần xử lý trong các hàm có chữ TODO.
- * Khi tổng tiền đã thu >= Tong thì hóa đơn tự chuyển sang 'Đã thu'.
- * @author TV4
- */
+import com.qlphongtro.dao.ThanhToanDAO;
+import com.qlphongtro.model.ThanhToan;
+import com.qlphongtro.util.MaUtil;
+import com.qlphongtro.util.PhienDangNhap;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Date;
+import java.util.List;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+
 public class ThanhToanPanel extends JPanel {
     private final JTabbedPane tabThanhToan = new JTabbedPane();
+    private final ThanhToanDAO thanhToanDAO = new ThanhToanDAO();
+    private final DateTimeFormatter fmtNgayGio = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     // ---- Tab 1: thu tiền
     private final DefaultTableModel modelHoaDonChuaThu = UiHelper.taoModel("Mã hóa đơn", "Phòng", "Thời gian", "Tổng", "Đã thu", "Còn nợ");
@@ -54,7 +62,6 @@ public class ThanhToanPanel extends JPanel {
         loadDuLieu();
     }
 
-    // ============================================================ GIAO DIỆN (đã xong)
     private void buildUI() {
         setLayout(new BorderLayout(8, 8));
         setBorder(new EmptyBorder(10, 10, 10, 10));
@@ -99,7 +106,7 @@ public class ThanhToanPanel extends JPanel {
 
     private void addEvents() {
         btnThuTien.addActionListener(e -> addThanhToan());
-        btnLamMoi.addActionListener(e -> clearForm());
+        btnLamMoi.addActionListener(e -> { clearForm(); loadDuLieu(); });
         btnTimKiem.addActionListener(e -> searchThanhToan());
         txtTimKiem.addActionListener(e -> searchThanhToan());
         btnHienTatCa.addActionListener(e -> {
@@ -112,40 +119,161 @@ public class ThanhToanPanel extends JPanel {
                 fillForm(tblHoaDonChuaThu.getSelectedRow());
             }
         });
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+            loadDuLieu();
+        }
+});
     }
 
-    // ============================================================ XỬ LÝ (TODO: bạn viết)
-    /** Nạp hóa đơn chưa thu và lịch sử thanh toán lên 2 bảng. */
+    private void doDuLieuHoaDon(List<Object[]> ds) {
+        modelHoaDonChuaThu.setRowCount(0);
+        for (Object[] row : ds) {
+            modelHoaDonChuaThu.addRow(row);
+        }
+    }
+    
+    private void doDuLieuLichSu(List<ThanhToan> ds) {
+        modelLichSu.setRowCount(0);
+        for (ThanhToan tt : ds) {
+            String ngayThu = tt.getNgayThu() == null ? "" : tt.getNgayThu().format(fmtNgayGio);
+            modelLichSu.addRow(new Object[]{
+                tt.getMaTT(), tt.getMaHoaDon(), tt.getMaPhong(),
+                ngayThu, tt.getSoTien(), tt.getHinhThuc(), tt.getNguoiThu()
+            });
+        }
+    }
+    
     private void loadDuLieu() {
-        // TODO: modelHoaDonChuaThu, modelLichSu
+        try {
+            doDuLieuHoaDon(thanhToanDAO.getHoaDonChuaThu());
+            doDuLieuLichSu(thanhToanDAO.getAll());
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
-    /** Chọn hóa đơn thì điền mã hóa đơn, số tiền còn nợ và sinh mã thanh toán mới (TT001...). */
     private void fillForm(int row) {
-        // TODO
+        txtMaHoaDon.setText(String.valueOf(modelHoaDonChuaThu.getValueAt(row, 0)));
+        String conNo = String.valueOf(modelHoaDonChuaThu.getValueAt(row, 5));
+        txtConNo.setText(conNo);
+        txtSoTien.setText(conNo);
+        try {
+            txtMaTT.setText(MaUtil.generateMa("TT", thanhToanDAO.getMaCuoi(), 3));
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
     private void clearForm() {
-        // TODO
+        txtMaTT.setText("");
+        txtMaHoaDon.setText("");
+        txtConNo.setText("");
+        txtSoTien.setText("");
+        cboHinhThuc.setSelectedIndex(0);
+        txtGhiChu.setText("");
+        tblHoaDonChuaThu.clearSelection();
     }
 
     private boolean validateInput() {
-        // TODO: đã chọn hóa đơn, số tiền > 0 và không vượt quá còn nợ
+        if (txtMaHoaDon.getText().trim().isEmpty()) {
+        ThongBao.showError(this, "Vui lòng chọn một hóa đơn cần thu trên bảng!");
+        return false;
+        }
+        try {
+            long soTien = Long.parseLong(txtSoTien.getText().trim());
+            long conNo = Long.parseLong(txtConNo.getText().trim());
+            if (soTien <= 0) {
+                ThongBao.showError(this, "Số tiền thu phải lớn hơn 0!");
+                txtSoTien.requestFocus();
+                return false;
+            }
+            if (soTien > conNo) {
+                ThongBao.showError(this, "Số tiền thu không được vượt quá số còn nợ!");
+                txtSoTien.requestFocus();
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            ThongBao.showError(this, "Số tiền thu phải là số nguyên hợp lệ!");
+            txtSoTien.requestFocus();
+            return false;
+        }
         return true;
     }
 
     private void addThanhToan() {
-        // TODO: validateInput() -> insert ThanhToan (người thu = PhienDangNhap.getTaiKhoan().getMaTK()) -> cập nhật HoaDon.TrangThai nếu đủ tiền
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Thu tiền");
+        if (!validateInput()) return;
+        Integer maTK = (PhienDangNhap.getTaiKhoan() != null) ? PhienDangNhap.getTaiKhoan().getMaTK() : null;
+        try {
+            String maTT = MaUtil.generateMa("TT", thanhToanDAO.getMaCuoi(), 3);
+            ThanhToan tt = new ThanhToan(
+                maTT, 
+                txtMaHoaDon.getText().trim(), 
+                null, 
+                Long.parseLong(txtSoTien.getText().trim()), 
+                String.valueOf(cboHinhThuc.getSelectedItem()), 
+                maTK, 
+                txtGhiChu.getText().trim()
+            );
+            if(thanhToanDAO.insert(tt)){
+                ThongBao.showInfo(this, "Thu tiền thành công!");
+                loadDuLieu();
+                clearForm();
+            }
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
-
+    
+    private LocalDate layNgay(JSpinner spn) {
+        Date d = (Date) spn.getValue();
+        return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+    
     private void searchThanhToan() {
-        // TODO: tìm theo mã TT, mã hóa đơn, phòng, khoảng ngày, hình thức
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Tìm kiếm");
+        String tuKhoa = txtTimKiem.getText().trim();
+        LocalDate tuNgay = layNgay(spnTuNgay);
+        LocalDate denNgay = layNgay(spnDenNgay);
+        String hinhThuc = String.valueOf(cboLocHinhThuc.getSelectedItem());
+        
+        if(tuNgay.isAfter(denNgay)){
+            ThongBao.showError(this,"Từ ngày không được lớn hơn Đến ngày!");
+            return;
+        }
+        
+        try {
+            doDuLieuLichSu(thanhToanDAO.search(tuKhoa, tuNgay, denNgay, hinhThuc));
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 
     private void cancelThanhToan() {
-        // TODO: chỉ Admin; xóa phiếu thu đang chọn, hóa đơn trở lại 'Chưa thu' nếu không còn đủ tiền
-        ThongBao.showInfo(this, "TODO: chưa làm chức năng Hủy phiếu thu");
+        if (!PhienDangNhap.isAdmin()){
+            ThongBao.showError(this,"Chỉ Admin mới có quyền hủy phiếu thu!");
+            return;
+        }
+        int row = tblLichSu.getSelectedRow();
+        
+        if(row < 0){
+            ThongBao.showError(this, "Vui lòng chọn phiếu thu cần hủy trên bảng lịch sử!");
+            return;
+        }
+        
+        String maTT = String.valueOf(modelLichSu.getValueAt(row, 0));
+        String maHoaDon = String.valueOf(modelLichSu.getValueAt(row, 1));
+        
+        if (!ThongBao.confirm(this, "Bạn có chắc muốn hủy phiếu thu " + maTT + "?")) return;
+        
+        try {
+            if(thanhToanDAO.delete(maTT, maHoaDon)){
+                ThongBao.showInfo(this, "Đã hủy phiếu thu thành công!");
+                loadDuLieu();
+                clearForm();
+            }
+        } catch (RuntimeException e) {
+            ThongBao.showError(this, e.getMessage());
+        }
     }
 }
