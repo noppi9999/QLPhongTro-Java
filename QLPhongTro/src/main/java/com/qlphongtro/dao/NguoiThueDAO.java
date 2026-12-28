@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+- Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+- Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.qlphongtro.dao;
 
@@ -9,7 +9,6 @@ import com.qlphongtro.model.NguoiThue;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +16,6 @@ import com.qlphongtro.util.HangSo;
 
 public class NguoiThueDAO {
 
-    // Lấy tất cả: tìm với từ khóa rỗng
     public List<NguoiThue> getAll() {
         return search("");
     }
@@ -53,7 +51,6 @@ public class NguoiThueDAO {
     return ds;
 }
 
-    // Mã lớn nhất hiện có, dùng để sinh mã mới
     public String getMaCuoi() {
         String sql = "SELECT MAX(MaNguoi) FROM NguoiThue WHERE MaNguoi REGEXP '^NT[0-9]+$'";
         try (Connection con = DBConnection.getConnection();
@@ -79,29 +76,6 @@ public class NguoiThueDAO {
         execute("DELETE FROM NguoiThue WHERE MaNguoi = ?", maNguoi);
     }
 
-    // Mỗi hợp đồng của người này là một dòng chữ
-    public String getLichSuThue(String maNguoi) {
-        StringBuilder ketQua = new StringBuilder();
-        String sql = "SELECT * FROM HopDong WHERE MaNguoi = ?";
-        try (Connection con = DBConnection.getConnection();
-                PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, maNguoi);
-            try (ResultSet rs = ps.executeQuery()) {
-                ResultSetMetaData cot = rs.getMetaData();
-                while (rs.next()) {
-                    for (int i = 1; i <= cot.getColumnCount(); i++) {
-                        ketQua.append(cot.getColumnLabel(i)).append(": ").append(rs.getString(i)).append("   ");
-                    }
-                    ketQua.append("\n");
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi đọc bảng HopDong: " + e.getMessage(), e);
-        }
-        return ketQua.toString();
-    }
-
-    // Dùng chung cho thêm, sửa, xóa
     private void execute(String sql, String... thamSo) {
         try (Connection con = DBConnection.getConnection();
                 PreparedStatement ps = con.prepareStatement(sql)) {

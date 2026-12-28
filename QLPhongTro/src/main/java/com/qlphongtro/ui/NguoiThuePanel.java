@@ -4,14 +4,9 @@ import com.qlphongtro.util.ThongBao;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
@@ -20,12 +15,6 @@ import com.qlphongtro.model.NguoiThue;
 import com.qlphongtro.util.MaUtil;
 import com.qlphongtro.util.Validator;
 
-/**
- * Trang quản lý người thuê (bảng NguoiThue).
- * GIAO DIỆN ĐÃ DỰNG SẴN. TV3 chỉ cần viết phần xử lý trong các hàm có chữ TODO
- * (và tạo Model + DAO của bảng này). Bố cục chuẩn: trên = tìm kiếm, giữa = bảng, dưới = ô nhập + nút.
- * @author TV3
- */
 public class NguoiThuePanel extends JPanel {
     private final NguoiThueDAO nguoiThueDAO = new NguoiThueDAO();
     // ---- Tìm kiếm / lọc
@@ -49,7 +38,6 @@ public class NguoiThuePanel extends JPanel {
     private final JButton btnSua = new JButton("Sửa");
     private final JButton btnXoa = new JButton("Xóa");
     private final JButton btnLamMoi = new JButton("Làm mới");
-    private final JButton btnLichSuThue = new JButton("Lịch sử thuê");
 
     public NguoiThuePanel() {
         buildUI();
@@ -75,7 +63,7 @@ public class NguoiThuePanel extends JPanel {
 
         JPanel pnlDuoi = new JPanel(new BorderLayout());
         pnlDuoi.add(UiHelper.formLuoi(3, "Mã người thuê", txtMaNguoi, "Họ tên", txtHoTen, "Số điện thoại", txtSdt, "CCCD", txtCccd, "Địa chỉ", txtDiaChi), BorderLayout.CENTER);
-        pnlDuoi.add(UiHelper.hangNut(btnThem, btnSua, btnXoa, btnLamMoi, btnLichSuThue), BorderLayout.SOUTH);
+        pnlDuoi.add(UiHelper.hangNut(btnThem, btnSua, btnXoa, btnLamMoi), BorderLayout.SOUTH);
         add(pnlDuoi, BorderLayout.SOUTH);
         txtMaNguoi.setEditable(false);
     }
@@ -91,16 +79,18 @@ public class NguoiThuePanel extends JPanel {
             txtTimKiem.setText("");
             loadDuLieu();
         });
-        btnLichSuThue.addActionListener(e -> openLichSuThue());
         tblNguoiThue.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && tblNguoiThue.getSelectedRow() >= 0) {
                 fillForm(tblNguoiThue.getSelectedRow());
             }
         });
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+            loadDuLieu();
+            }
+        });
     }
-    // ------------------------------------------------------------------------------------------------------------------
-    // XỬ LÝ 
-    /** Đổ dữ liệu từ DAO lên bảng modelNguoiThue. */
+
     private void loadDuLieu() {
         try {
             modelNguoiThue.setRowCount(0);
@@ -112,7 +102,6 @@ public class NguoiThuePanel extends JPanel {
         }
     }
 
-    /** Đổ dòng đang chọn lên các ô nhập. */
     private void fillForm(int row) {
         int r = tblNguoiThue.convertRowIndexToModel(row);
         JTextField[] o = {txtMaNguoi, txtHoTen, txtSdt, txtCccd, txtDiaChi};
@@ -122,7 +111,6 @@ public class NguoiThuePanel extends JPanel {
         }
     }
 
-    /** Xóa trắng các ô nhập (nút Làm mới). */
     private void clearForm() {
         txtMaNguoi.setText("");
         txtHoTen.setText("");
@@ -132,7 +120,6 @@ public class NguoiThuePanel extends JPanel {
         tblNguoiThue.clearSelection();
     }
 
-    /** Kiểm tra các ô nhập, báo lỗi bằng ThongBao.showError và trả về false nếu sai. */
     private boolean validateInput() {
         if (Validator.isRong(txtHoTen.getText())) {
             ThongBao.showError(this, "Vui lòng nhập họ tên!");
@@ -229,20 +216,6 @@ public class NguoiThuePanel extends JPanel {
                 modelNguoiThue.addRow(new Object[]{n.getMaNguoi(), n.getHoTen(), n.getSdt(),
                     n.getCccd(), n.getDiaChi(), n.getPhongDangThue()});
             }
-        } catch (RuntimeException ex) {
-            ThongBao.showError(this, ex.getMessage());
-        }
-    }
-
-    private void openLichSuThue() {
-        String ma = txtMaNguoi.getText();
-        if (Validator.isRong(ma)) {
-            ThongBao.showError(this, "Vui lòng chọn người thuê!");
-            return;
-        }
-        try {
-            String lichSu = nguoiThueDAO.getLichSuThue(ma);
-            ThongBao.showInfo(this, lichSu.isEmpty() ? "Người này chưa có hợp đồng nào." : lichSu);
         } catch (RuntimeException ex) {
             ThongBao.showError(this, ex.getMessage());
         }

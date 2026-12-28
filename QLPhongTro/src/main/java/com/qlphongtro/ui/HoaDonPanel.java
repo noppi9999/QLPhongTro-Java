@@ -175,6 +175,12 @@ public class HoaDonPanel extends JPanel {
                 fillForm(tblHoaDon.getSelectedRow());
             }
         });
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                loadCombobox();
+                loadDuLieu();
+            }
+        });
     }
     public void loadCombobox() {
         cboHopDong.removeAllItems();

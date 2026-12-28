@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Chỉ đọc dữ liệu. */
 public class BaoCaoDAO {
 
     public List<BaoCao> doanhThuTheoThang(Date tu, Date den) {
@@ -27,7 +26,6 @@ public class BaoCaoDAO {
         return doanhThu(true, tu, den);
     }
 
-    // Đọc từng phiếu thu, phiếu nào nằm trong khoảng ngày thì cộng vào tháng (hoặc năm) của nó
     private List<BaoCao> doanhThu(boolean theoNam, Date tu, Date den) {
         LocalDate batDau = new java.sql.Date(tu.getTime()).toLocalDate();
         LocalDate ketThuc = new java.sql.Date(den.getTime()).toLocalDate();
@@ -60,7 +58,6 @@ public class BaoCaoDAO {
         return ketQua;
     }
 
-    // Tìm cột theo một phần tên, ví dụ "ngay" khớp NgayThu, "tien" khớp SoTien
     private int timCot(ResultSetMetaData cot, String phanTen) throws SQLException {
         for (int i = 1; i <= cot.getColumnCount(); i++) {
             if (cot.getColumnName(i).toLowerCase().contains(phanTen)) {
@@ -70,14 +67,12 @@ public class BaoCaoDAO {
         throw new SQLException("Bảng ThanhToan không có cột nào tên chứa '" + phanTen + "'");
     }
 
-    // Tổng tiền các hóa đơn chưa thu, gom theo phòng
     public List<BaoCao> congNoTheoPhong() {
-        return truyVan("SELECT h.MaPhong, SUM(d.TongTien) FROM HoaDon d "
+        return truyVan("SELECT h.MaPhong, SUM(d.Tong) FROM HoaDon d "
                 + "JOIN HopDong h ON d.MaHD = h.MaHD WHERE d.TrangThai = ? "
                 + "GROUP BY h.MaPhong ORDER BY h.MaPhong", HangSo.HOA_DON_CHUA_THU);
     }
 
-    // Số phòng theo từng trạng thái
     public List<BaoCao> phongTheoTrangThai() {
         return truyVan("SELECT TrangThai, COUNT(*) FROM PhongTro GROUP BY TrangThai");
     }
