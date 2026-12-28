@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+- Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+- Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.qlphongtro.dao;
 
@@ -28,10 +28,9 @@ public class HopDongDAO {
         return truyVan(CHON + "WHERE h.MaHD LIKE ? OR h.MaPhong LIKE ? OR n.Hoten LIKE ? ORDER BY h.MaHD", k, k, k);
     }
 
-    // HĐ còn hạn, số ngày còn lại không quá SoNgayCanhBao
     public List<HopDong> getSapHetHan() {
         return truyVan(CHON + "WHERE h.TrangThai = ? AND DATEDIFF(h.DayEnd, CURDATE()) <= "
-                + "COALESCE((SELECT SoNgayCanhBao FROM CauHinh LIMIT 1), 30) ORDER BY h.DayEnd",
+                + "COALESCE((SELECT GiaTri FROM cauhinh WHERE TenThamSo = 'SoNgayCanhBao' LIMIT 1), 30) ORDER BY h.DayEnd",
                 HangSo.HD_CON_HAN);
     }
 
@@ -62,7 +61,6 @@ public class HopDongDAO {
         return layCot("SELECT MaPhong FROM PhongTro WHERE TrangThai = ? ORDER BY MaPhong", HangSo.PHONG_TRONG);
     }
 
-    // Phòng đã có hợp đồng còn hạn khác chưa?
     public boolean phongDaThue(String maPhong, String maHDBoQua) {
         return !layCot("SELECT MaHD FROM HopDong WHERE MaPhong = ? AND TrangThai = ? AND MaHD <> ?",
                 maPhong, HangSo.HD_CON_HAN, maHDBoQua).isEmpty();
@@ -105,23 +103,17 @@ public class HopDongDAO {
         ghi(new Object[]{"DELETE FROM HopDong WHERE MaHD = ?", maHD}, capNhatPhong(maPhong));
     }
 
-    public void giaHan(String maHD, Date ngayMoi) {
-        ghi(new Object[]{"UPDATE HopDong SET DayEnd = ? WHERE MaHD = ?", ngaySql(ngayMoi), maHD});
-    }
-
     public void thanhLy(String maHD, String maPhong, Date ngayTra) {
         ghi(new Object[]{"UPDATE HopDong SET DayEnd = ?, TrangThai = ? WHERE MaHD = ?",
             ngaySql(ngayTra), HangSo.HD_HET_HAN, maHD}, capNhatPhong(maPhong));
     }
 
-    // Còn hợp đồng còn hạn thì phòng Đang thuê, không thì Trống
     private Object[] capNhatPhong(String maPhong) {
         return new Object[]{"UPDATE PhongTro SET TrangThai = IF(EXISTS(SELECT 1 FROM HopDong "
             + "WHERE MaPhong = ? AND TrangThai = ?), ?, ?) WHERE MaPhong = ?",
             maPhong, HangSo.HD_CON_HAN, HangSo.PHONG_DANG_THUE, HangSo.PHONG_TRONG, maPhong};
     }
 
-    // Mỗi lệnh gồm: câu SQL rồi đến các tham số. Một lệnh lỗi thì hủy tất cả.
     private void ghi(Object[]... cacLenh) {
         try (Connection con = DBConnection.getConnection()) {
             con.setAutoCommit(false);

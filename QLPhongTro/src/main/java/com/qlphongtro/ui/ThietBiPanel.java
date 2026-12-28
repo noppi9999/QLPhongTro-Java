@@ -43,10 +43,7 @@ public class ThietBiPanel extends JPanel {
         duoi.add(UiHelper.formLuoi(3, "Mã thiết bị", txtMa, "Phòng", cboPhong, "Tên thiết bị", txtTen,
                 "Số lượng", txtSL, "Tình trạng", cboTT, "Ngày nhập", spnNgay, "Ghi chú", txtGhiChu));
         duoi.add(UiHelper.hangNut(
-                nut("Thêm", () -> luu(true)), nut("Sửa", () -> luu(false)), nut("Xóa", this::xoa), nut("Làm mới", this::lamMoi),
-                nut("Đặt: Tốt", () -> datTinhTrang("Tốt")),
-                nut("Đặt: Hỏng", () -> datTinhTrang("Hỏng")),
-                nut("Đặt: Đang sửa", () -> datTinhTrang("Đang sửa"))), BorderLayout.SOUTH);
+                nut("Thêm", () -> luu(true)), nut("Sửa", () -> luu(false)), nut("Xóa", this::xoa), nut("Làm mới", this::lamMoi)), BorderLayout.SOUTH);
         add(tren, BorderLayout.NORTH);
         add(new JScrollPane(tbl));
         add(duoi, BorderLayout.SOUTH);
@@ -131,12 +128,6 @@ public class ThietBiPanel extends JPanel {
         ThietBi t = dangChon();
         if (!ThongBao.confirm(this, "Xóa thiết bị " + t.getMaTB() + "?")) return;
         dao.xoa(t.getMaTB());
-        xong();
-    }
-    private void datTinhTrang(String tinhTrang) throws Exception {
-        ThietBi t = dangChon();
-        t.setTT(tinhTrang);
-        dao.sua(t);
         xong();
     }
     private void xong() throws Exception {

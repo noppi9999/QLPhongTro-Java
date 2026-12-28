@@ -25,12 +25,6 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Trang quản lý hợp đồng (bảng HopDong).
- * GIAO DIỆN ĐÃ DỰNG SẴN. TV3 chỉ cần viết phần xử lý trong các hàm có chữ TODO
- * (và tạo Model + DAO của bảng này). Bố cục chuẩn: trên = tìm kiếm, giữa = bảng, dưới = ô nhập + nút.
- * @author TV3
- */
 public class HopDongPanel extends JPanel {
     private final HopDongDAO hopDongDAO = new HopDongDAO();
     private final NguoiThueDAO nguoiThueDAO = new NguoiThueDAO();
@@ -59,7 +53,6 @@ public class HopDongPanel extends JPanel {
     private final JButton btnSua = new JButton("Sửa");
     private final JButton btnXoa = new JButton("Xóa");
     private final JButton btnLamMoi = new JButton("Làm mới");
-    private final JButton btnGiaHan = new JButton("Gia hạn");
     private final JButton btnThanhLy = new JButton("Thanh lý");
 
     public HopDongPanel() {
@@ -92,7 +85,7 @@ public class HopDongPanel extends JPanel {
 
         JPanel pnlDuoi = new JPanel(new BorderLayout());
         pnlDuoi.add(UiHelper.formLuoi(3, "Mã hợp đồng", txtMaHD, "Phòng (chỉ phòng trống)", cboPhong, "Người thuê", cboNguoiThue, "Ngày bắt đầu", spnDayStart, "Ngày kết thúc", spnDayEnd, "Tiền cọc (đ)", txtTienCoc, "Trạng thái", cboTrangThai), BorderLayout.CENTER);
-        pnlDuoi.add(UiHelper.hangNut(btnThem, btnSua, btnXoa, btnLamMoi, btnGiaHan, btnThanhLy), BorderLayout.SOUTH);
+        pnlDuoi.add(UiHelper.hangNut(btnThem, btnSua, btnXoa, btnLamMoi, btnThanhLy), BorderLayout.SOUTH);
         add(pnlDuoi, BorderLayout.SOUTH);
         txtMaHD.setEditable(false);
     }
@@ -108,7 +101,6 @@ public class HopDongPanel extends JPanel {
             txtTimKiem.setText("");
             loadDuLieu();
         });
-        btnGiaHan.addActionListener(e -> openGiaHanDialog());
         btnThanhLy.addActionListener(e -> openThanhLyDialog());
         btnSapHetHan.addActionListener(e -> filterSapHetHan());
         tblHopDong.getSelectionModel().addListSelectionListener(e -> {
@@ -116,12 +108,15 @@ public class HopDongPanel extends JPanel {
                 fillForm(tblHopDong.getSelectedRow());
             }
         });
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                loadCombobox();
+                loadDuLieu();
+            }
+        });
     }
 
-    // ============================================================ XỬ LÝ (TODO: bạn viết)
-    /** Nạp phòng Trống vào cboPhong và người thuê vào cboNguoiThue. */
     private void loadCombobox() {
-        // TODO: lấy dữ liệu từ DAO rồi addItem vào combobox
         try {
             cboPhong.removeAllItems();
             cboPhong.addItem("(chọn phòng)");
@@ -138,9 +133,7 @@ public class HopDongPanel extends JPanel {
         }
     }
 
-    /** Đổ dữ liệu từ DAO lên bảng modelHopDong. */
     public void loadDuLieu() {
-        // TODO: modelHopDong.setRowCount(0); gọi DAO.getAll(); addRow từng bản ghi
         try {
             hienThi(hopDongDAO.getAll());
         } catch (RuntimeException ex) {
@@ -157,7 +150,6 @@ public class HopDongPanel extends JPanel {
         }
     }
 
-    /** Lấy chữ ở một ô của dòng đang chọn. */
     private String o(int row, int cot) {
         return String.valueOf(tblHopDong.getValueAt(row, cot));
     }
@@ -170,12 +162,10 @@ public class HopDongPanel extends JPanel {
         }
     }
 
-    /** Đổ dòng đang chọn lên các ô nhập. */
     private void fillForm(int row) {
-        // TODO: đọc modelHopDong.getValueAt(row, cột) rồi setText / setSelectedItem cho từng ô
         loadCombobox();
         String maPhong = o(row, 1);
-        cboPhong.addItem(maPhong); // phòng đang thuê không có trong danh sách phòng trống
+        cboPhong.addItem(maPhong); 
         cboPhong.setSelectedItem(maPhong);
         txtMaHD.setText(o(row, 0));
         cboNguoiThue.setSelectedItem(o(row, 2));
@@ -185,9 +175,7 @@ public class HopDongPanel extends JPanel {
         cboTrangThai.setSelectedItem(o(row, 6));
     }
 
-    /** Xóa trắng các ô nhập (nút Làm mới). */
     private void clearForm() {
-        // TODO: setText("") cho các ô, đưa combobox về mục đầu, tbl.clearSelection()
         tblHopDong.clearSelection();
         txtMaHD.setText("");
         loadCombobox();
@@ -197,9 +185,7 @@ public class HopDongPanel extends JPanel {
         cboTrangThai.setSelectedIndex(0);
     }
 
-    /** Kiểm tra các ô nhập, báo lỗi bằng ThongBao.showError và trả về false nếu sai. */
     private boolean validateInput() {
-        // TODO: kiểm tra rỗng / đúng định dạng (dùng Validator)
         String loi = null;
         if (cboPhong.getSelectedIndex() <= 0) {
             loi = "Vui lòng chọn phòng!";
@@ -216,7 +202,6 @@ public class HopDongPanel extends JPanel {
         return loi == null;
     }
 
-    // So sánh theo ngày, bỏ qua giờ phút
     private boolean sauNgay(Date a, Date b) {
         return new java.sql.Date(a.getTime()).toLocalDate().isAfter(new java.sql.Date(b.getTime()).toLocalDate());
     }
@@ -234,7 +219,6 @@ public class HopDongPanel extends JPanel {
     }
 
     private void addHopDong() {
-        // TODO (Thêm): validateInput() -> tạo đối tượng -> DAO.insert -> thông báo -> loadDuLieu() -> clearForm()
         if (!validateInput()) {
             return;
         }
@@ -258,7 +242,6 @@ public class HopDongPanel extends JPanel {
     }
 
     private void editHopDong() {
-        // TODO (Sửa): chọn dòng -> validateInput() -> DAO.update -> loadDuLieu() -> clearForm()
         int row = tblHopDong.getSelectedRow();
         if (row < 0 || !o(row, 0).equals(txtMaHD.getText())) {
             ThongBao.showError(this, "Hãy chọn một dòng để sửa và giữ nguyên mã!");
@@ -283,7 +266,6 @@ public class HopDongPanel extends JPanel {
     }
 
     private void deleteHopDong() {
-        // TODO (Xóa): chọn dòng -> ThongBao.confirm -> DAO.delete (bắt lỗi khóa ngoại) -> loadDuLieu()
         int row = tblHopDong.getSelectedRow();
         if (row < 0) {
             ThongBao.showError(this, "Vui lòng chọn hợp đồng cần xóa!");
@@ -307,7 +289,6 @@ public class HopDongPanel extends JPanel {
     }
 
     private void searchHopDong() {
-        // TODO (Tìm kiếm): đọc txtTimKiem -> DAO.search -> hiển thị lên bảng
         try {
             clearForm();
             hienThi(hopDongDAO.search(txtTimKiem.getText().trim()));
@@ -316,7 +297,6 @@ public class HopDongPanel extends JPanel {
         }
     }
 
-    // Trả về dòng đang chọn nếu hợp đồng còn hạn, ngược lại trả về -1
     private int dongConHan() {
         int row = tblHopDong.getSelectedRow();
         if (row < 0 || !HangSo.HD_CON_HAN.equals(o(row, 6))) {
@@ -326,34 +306,7 @@ public class HopDongPanel extends JPanel {
         return row;
     }
 
-    private void openGiaHanDialog() {
-        // TODO: mở dialog chọn ngày kết thúc mới, cập nhật DayEnd
-        int row = dongConHan();
-        if (row < 0) {
-            return;
-        }
-        JSpinner spnMoi = UiHelper.taoNgay();
-        spnMoi.setValue(doiNgay(o(row, 4)));
-        int chon = JOptionPane.showConfirmDialog(this, new Object[]{"Ngày kết thúc mới:", spnMoi},
-                "Gia hạn " + o(row, 0), JOptionPane.OK_CANCEL_OPTION);
-        if (chon != JOptionPane.OK_OPTION) {
-            return;
-        }
-        if (!sauNgay((Date) spnMoi.getValue(), doiNgay(o(row, 4)))) {
-            ThongBao.showError(this, "Ngày mới phải sau ngày kết thúc cũ!");
-            return;
-        }
-        try {
-            hopDongDAO.giaHan(o(row, 0), (Date) spnMoi.getValue());
-            loadDuLieu();
-            clearForm();
-        } catch (RuntimeException ex) {
-            ThongBao.showError(this, ex.getMessage());
-        }
-    }
-
     private void openThanhLyDialog() {
-        // TODO: mở dialog ngày trả phòng + tiền cọc hoàn lại; HĐ -> Hết hạn, phòng -> Trống
         int row = dongConHan();
         if (row < 0) {
             return;
@@ -388,7 +341,6 @@ public class HopDongPanel extends JPanel {
     }
 
     private void filterSapHetHan() {
-        // TODO: chỉ hiện HĐ còn hạn và sắp hết hạn trong CauHinh.SoNgayCanhBao ngày
         try {
             clearForm();
             hienThi(hopDongDAO.getSapHetHan());
