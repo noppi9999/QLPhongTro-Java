@@ -91,7 +91,8 @@ public class BaoCaoPanel extends JPanel {
 
     // ============================================================ XỬ LÝ (TODO: bạn viết)
     /** Theo cboLoaiBaoCao và khoảng ngày: đổi tên cột modelBaoCao, đổ số liệu, cập nhật lblTong (và biểu đồ nếu có). */
-    private void viewBaoCao() {
+     private void viewBaoCao() {
+        // TODO: gọi BaoCaoDAO tương ứng với loại báo cáo
         int loai = cboLoaiBaoCao.getSelectedIndex();
         Date tu = (Date) spnTuNgay.getValue();
         Date den = (Date) spnDenNgay.getValue();
@@ -141,7 +142,9 @@ public class BaoCaoPanel extends JPanel {
             ThongBao.showError(this, ex.getMessage());
         }
     }
+
     private void exportExcel() {
+        // TODO: xuất modelBaoCao ra file .xlsx (Apache POI, thêm thư viện vào pom.xml)
         // Ở đây tự ghi file .xlsx bằng java.util.zip nên không cần thêm thư viện
         if (modelBaoCao.getRowCount() == 0) {
             ThongBao.showError(this, "Chưa có số liệu, hãy bấm Xem báo cáo trước!");
@@ -173,8 +176,8 @@ public class BaoCaoPanel extends JPanel {
         dong.append(dongXml(cboLoaiBaoCao.getSelectedItem()));
         dong.append(dongXml(modelBaoCao.getColumnName(0), modelBaoCao.getColumnName(1)));
         for (int i = 0; i < modelBaoCao.getRowCount(); i++) {
-            // Bỏ dấu chấm và chữ đ để Excel hiểu là số
-            String so = String.valueOf(modelBaoCao.getValueAt(i, 1)).replaceAll("[. đ]", "");
+            // Chỉ giữ chữ số để Excel hiểu là số
+            String so = String.valueOf(modelBaoCao.getValueAt(i, 1)).replaceAll("\\D", "");
             dong.append(dongXml(modelBaoCao.getValueAt(i, 0), Long.valueOf(so)));
         }
         dong.append(dongXml(lblTong.getText()));
