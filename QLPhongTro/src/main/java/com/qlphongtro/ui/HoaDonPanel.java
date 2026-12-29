@@ -12,6 +12,7 @@ import com.qlphongtro.model.HoaDon;
 import com.qlphongtro.model.HopDong;
 import com.qlphongtro.model.PhongTro;
 import com.qlphongtro.util.HangSo;
+import com.qlphongtro.util.PhienDangNhap;
 import com.qlphongtro.util.ThongBao;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -146,6 +147,8 @@ public class HoaDonPanel extends JPanel {
         pnlDuoi.add(pnlGiua, BorderLayout.CENTER);
         pnlDuoi.add(UiHelper.hangNut(btnThem, btnSua, btnXoa, btnLamMoi, btnTinhTien, btnThuTien, btnInHoaDon), BorderLayout.SOUTH);
         add(pnlDuoi, BorderLayout.SOUTH);
+
+        btnThuTien.setVisible(PhienDangNhap.isAdmin());
 
         for (JTextField o : new JTextField[]{txtMaHoaDon, txtMaPhong, txtTienPhong, txtDonGiaDien, txtDonGiaNuoc}) {
             o.setEditable(false); 
@@ -511,6 +514,10 @@ public class HoaDonPanel extends JPanel {
         }
     }
     private void openThuTienDialog() {
+        if(!PhienDangNhap.isAdmin()){
+            ThongBao.showError(this,"Chỉ Admin mới có quyền thu tiền!");
+            return;
+        }
         int row=tblHoaDon.getSelectedRow();
         if(row<0){
             ThongBao.showError(this,"Vui lòng chọn hóa đơn cần thu tiền!");
