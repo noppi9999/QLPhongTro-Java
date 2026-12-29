@@ -12,12 +12,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
-/**
- * Khung chính: menu bên trái + vùng nội dung CardLayout bên phải.
- * Mỗi trang là 1 JPanel. CHỈ TV1 được sửa file này.
- * Muốn thêm trang: thêm 1 dòng themTrang(...) trong buildMenu().
- * @author TV1
- */
 public class MainFrame extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pnlNoiDung = new JPanel(cardLayout);
@@ -30,6 +24,7 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         buildUI();
     }
+
     private void buildUI() {
         JPanel pnlTrai = new JPanel(new BorderLayout());
         pnlTrai.setPreferredSize(new Dimension(210, 0));
@@ -51,28 +46,31 @@ public class MainFrame extends JFrame {
         add(pnlNoiDung, BorderLayout.CENTER);
         cardLayout.show(pnlNoiDung, "Trang chủ");
     }
+
     private void buildMenu() {
-        themTrang("Trang chủ", new DashboardPanel(), false);
-        themTrang("Phòng trọ", new PhongTroPanel(), false);
-        themTrang("Thiết bị", new ThietBiPanel(), false);
-        themTrang("Sự cố", new SuCoPanel(), false);
-        themTrang("Người thuê", new NguoiThuePanel(), false);
-        themTrang("Hợp đồng", new HopDongPanel(), false);
-        themTrang("Hóa đơn", new HoaDonPanel(), false);
-        themTrang("Thanh toán", new ThanhToanPanel(), false);
-        themTrang("Dịch vụ", new DichVuPanel(), false);
-        themTrang("Báo cáo", new BaoCaoPanel(), true);
-        themTrang("Tài khoản", new TaiKhoanPanel(), true);
-    }
-    private void themTrang(String ten, JPanel panel, boolean chiAdmin) {
-        if (chiAdmin && !PhienDangNhap.isAdmin()) {
-            return;
+        themTrang("Trang chủ", new DashboardPanel());
+        themTrang("Phòng trọ", new PhongTroPanel());
+        themTrang("Thiết bị", new ThietBiPanel());
+        themTrang("Sự cố", new SuCoPanel());
+        themTrang("Người thuê", new NguoiThuePanel());
+        themTrang("Hợp đồng", new HopDongPanel());
+        themTrang("Hóa đơn", new HoaDonPanel());
+        themTrang("Dịch vụ", new DichVuPanel());
+
+        if (PhienDangNhap.isAdmin()) {
+            themTrang("Thanh toán", new ThanhToanPanel());
+            themTrang("Báo cáo", new BaoCaoPanel());
+            themTrang("Tài khoản", new TaiKhoanPanel());
         }
+    }
+
+    private void themTrang(String ten, JPanel panel) {
         pnlNoiDung.add(panel, ten);
         JButton btn = new JButton(ten);
         btn.addActionListener(e -> cardLayout.show(pnlNoiDung, ten));
         pnlMenu.add(btn);
     }
+
     private void dangXuat() {
         if (ThongBao.confirm(this, "Bạn có chắc muốn đăng xuất?")) {
             PhienDangNhap.dangXuat();
